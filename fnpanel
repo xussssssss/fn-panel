@@ -1,0 +1,20 @@
+#!/bin/sh
+# fnpanel CLI 启动器：把参数透传给 Python CLI 模块。
+# 安装后位于应用根目录，需以主程序包用户或 root 身份执行（本地运维通道）。
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+RUNTIME_BIN="/var/apps/python312/target/bin"
+if [ -d "$RUNTIME_BIN" ]; then
+  PATH="$RUNTIME_BIN:$PATH"
+  export PATH
+fi
+if [ -d "$DIR/server" ]; then
+  MODULE="server.cli"
+elif [ -d "$DIR/app/server" ]; then
+  MODULE="app.server.cli"
+else
+  echo '找不到服务模块（server/ 与 app/server/ 均不存在）' >&2
+  exit 2
+fi
+cd "$DIR"
+exec python3 -m "$MODULE" "$@"

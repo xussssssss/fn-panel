@@ -1,0 +1,22 @@
+#!/bin/bash
+# fnpanel CLI 入口（v0.6）：直接调用 LifecycleManager，无需 Web 界面。
+# 用法：/var/apps/fnpanel/cmd/cli microapp {add|start|stop|disable|delete|list|status} ...
+set -u
+RUNTIME_BIN="/var/apps/python312/target/bin"
+[ -d "$RUNTIME_BIN" ] && export PATH="$RUNTIME_BIN:$PATH"
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+cd "$APPDIR" || { echo "无法进入应用目录: $APPDIR" >&2; exit 2; }
+
+if [ -d "$APPDIR/server" ]; then
+  MODULE="server.cli"
+elif [ -d "$APPDIR/app/server" ]; then
+  MODULE="app.server.cli"
+else
+  echo "找不到服务模块" >&2
+  exit 2
+fi
+
+export FNPANEL_DATA_DIR="$DATADIR"
+exec python3 -m "$MODULE" "$@"

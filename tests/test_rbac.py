@@ -1,4 +1,4 @@
-"""权限矩阵 33 格逐格验收（规划 v0.4 §3.6 / UI 方案 §4.7）。"""
+"""权限矩阵 39 格逐格验收（规划 v0.6 §3.6）。"""
 from __future__ import annotations
 
 import pytest
@@ -8,20 +8,20 @@ from app.server.config import Settings
 
 
 EXPECTED = {
-    "admin": ["allow"] * 11,
-    "operator": ["allow", "allow", "allow", "allow", "allow", "deny", "deny", "deny",
-                 "deny", "allow", "deny"],
-    "viewer": ["allow", "allow", "deny", "deny", "deny", "deny", "deny", "deny",
-               "deny", "partial", "deny"],
+    "admin": ["allow"] * 13,
+    "operator": ["allow", "allow", "allow", "allow", "allow", "deny", "allow",
+                 "deny", "deny", "deny", "deny", "allow", "deny"],
+    "viewer": ["allow", "allow", "deny", "deny", "deny", "deny", "deny",
+               "deny", "deny", "deny", "deny", "partial", "deny"],
 }
 
 
-def test_matrix_33_cells(settings: Settings) -> None:
+def test_matrix_39_cells(settings: Settings) -> None:
     m = rbac.matrix(settings)
-    assert m["total"] == 33
-    assert m["allowed"] == 20
+    assert m["total"] == 39
+    assert m["allowed"] == 23
     for role in rbac.ROLES:
-        assert len(m["levels"][role]) == 11
+        assert len(m["levels"][role]) == 13
         assert m["levels"][role] == EXPECTED[role]
 
 
@@ -34,6 +34,12 @@ def test_each_cell(settings: Settings, role: str, levels: list[str]) -> None:
         assert rbac.has_permission(settings, role, perm["key"])
         if level == "partial":
             assert not rbac.has_permission(settings, role, perm["key"], write=True)
+
+
+def test_delete_only_admin(settings: Settings) -> None:
+    assert rbac.has_permission(settings, "admin", "plugin.delete", write=True)
+    assert not rbac.has_permission(settings, "operator", "plugin.delete", write=True)
+    assert not rbac.has_permission(settings, "viewer", "plugin.delete", write=True)
 
 
 def test_viewer_file_manage_readonly(settings: Settings) -> None:

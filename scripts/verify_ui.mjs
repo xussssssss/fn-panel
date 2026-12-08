@@ -1,4 +1,4 @@
-// Playwright UI 回归验证：业务语义分组 / 33 格矩阵 / 双轨身份 / 隔离区 / 主题 / 折叠 / 零错误
+// Playwright UI 回归验证：业务语义分组 / 39 格矩阵 / 双轨身份 / 隔离区 / 主题 / 折叠 / 零错误
 import { chromium } from 'playwright';
 
 const BASE = process.env.FNPANEL_BASE || 'http://127.0.0.1:8090';
@@ -15,13 +15,14 @@ page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
 try {
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  // v0.6：主程序根路径为零界面引导，界面由 shell 微应用资源提供
+  await page.goto(`${BASE}/shell/`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(900);
 
   check('首页默认资源概览', await page.locator('#view-overview.active').count() === 1);
   check('KPI 渲染真实数据', (await page.locator('#cpuVal').innerText()).includes('%'));
   check('存储卷来自 API', (await page.locator('#view-overview .disk-row').count()) >= 3);
-  check('权限矩阵 11 行', await page.locator('#permTable tbody tr').count() === 11);
+  check('权限矩阵 13 行', await page.locator('#permTable tbody tr').count() === 13);
   check('权限矩阵受限第三态', await page.locator('#permTable .perm-mark.partial').count() >= 1);
   const groupNames = await page.locator('.nav-group-head .nav-text').allInnerTexts();
   check('侧栏按业务语义分为六组', JSON.stringify(groupNames) === JSON.stringify([

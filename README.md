@@ -1,9 +1,11 @@
 # 飞牛 NAS 运维面板（fnPanel）
 
-按《飞牛 NAS 运维面板-0→1 产品规划 v0.4》与《UI 设计方案 v1.3 正式版》落地。
+按《飞牛 NAS 运维面板-0→1 产品规划 v0.6》与《UI 设计方案 v1.3 正式版》落地。
 **后端仅 Python 标准库、前端原生 ES Modules、SQLite WAL、零 pip 运行时依赖**，以 `.fpk` 安装为前提，兼容通用 Linux。
 
-v0.4 范围：规划中的 18 项功能全部纳入统一面板。界面按业务语义分为六组（总览与管理 / 运维工具 / 身份与安全 / 扩展能力 / 系统账号 / 偏好设置）；核心管理页做深度交互，12 项扩展功能用统一功能模板（功能说明条 + 边界提示 + KPI + 表格/空状态），定时任务与 WOL 复用真实微应用页面。界面不展示内部批次或研发状态。
+**v0.6 架构反转（本轮实现主程序）**：主程序改为**零界面内核**——只提供 HTTP API、鉴权审计、SQLite、微应用宿主与 CLI，不再返回自带首页。根路径 `/` 在 shell 微应用未装/已停/异常时返回纯文本 CLI 引导，健康时 302 跳转到 shell 微应用。生命周期四动作由 `LifecycleManager` 唯一实现，CLI 与 Web 商店共用同一套状态机与审计。界面仍是既有微应用资源（`/shell/` 入口），本轮不动界面代码。
+
+v0.4 功能范围保持不变：18 项功能全部纳入，界面六组语义导航；本轮聚焦主程序内核，UI v1.3 界面作为 shell 微应用保留。
 
 ## 目录结构
 
@@ -11,7 +13,7 @@ v0.4 范围：规划中的 18 项功能全部纳入统一面板。界面按业�
 fn-panel/
 ├── manifest / ICON.PNG / ICON_256.PNG   # .fpk 包元数据与图标
 ├── config/{privilege,resource}          # 专用包用户 / 最小资源声明
-├── cmd/                                 # 9 个生命周期脚本（main 覆盖 start/stop/status）
+├── cmd/                                 # 生命周期脚本（main 覆盖 start/stop/status；cli 为 v0.6 CLI 入口）
 ├── wizard/                              # 安装/升级/卸载/配置向导
 ├── app/
 │   ├── ui/config                        # 统一网关入口（gatewayPrefix + gatewaySocket）
@@ -19,15 +21,17 @@ fn-panel/
 │   │   ├── config.py                    # 环境变量配置 + 路径解析
 │   │   ├── db.py                        # SQLite WAL + 增量迁移 + 分类保留期
 │   │   ├── auth.py                      # 双轨身份 + PBKDF2 + 会话 + 保底规则
-│   │   ├── rbac.py                      # 3 角色 × 11 权限点三态矩阵（33 格）
+│   │   ├── rbac.py                      # 3 角色 × 13 权限点三态矩阵（39 格）
 │   │   ├── audit.py                     # 审计日志（auth_source 标记）
+│   │   ├── lifecycle.py                 # v0.6 生命周期内核：三维状态 + 四动作状态机
+│   │   ├── cli.py                       # v0.6 CLI：fnpanel microapp add/start/stop/disable/delete/list/status
 │   │   ├── plugins.py                   # 强制签名 + 隔离区 + 能力声明
 │   │   ├── files.py                     # 文件浏览/分块读写（路径穿越防护）
 │   │   ├── backup.py                    # 备份/快照（白名单命令，禁 shell=True）
 │   │   ├── platform.py                  # 反代/证书/多主机/许可/系统账号/通用 Linux
 │   │   ├── collectors.py / services.py / logs.py / stream.py
 │   │   ├── server.py                    # HTTP 路由 + 静态 + API + 微应用代理
-│   │   └── verify.py                    # 内置自检（18 项）
+│   │   └── verify.py                    # 内置自检（28 项）
 │   └── www/                             # 前端（无构建，ES Modules）
 │       ├── index.html                   # 六组语义侧栏 + 高保真页 + 统一功能模板容器
 │       ├── css/tokens.css               # 设计令牌（深浅主题）
@@ -37,7 +41,8 @@ fn-panel/
 ├── tests/                               # pytest：权限/身份/插件/文件/备份/许可
 └── scripts/
     ├── verify_ui.mjs / verify_microapp.mjs / verify_gateway.mjs / verify_p2.mjs
-    ├── verify_all.py                    # 一键验证（8 组）
+    ├── verify_v06.mjs                   # v0.6 零界面根路径 + 生命周期 API 回归（8 项）
+    ├── verify_all.py                    # 一键验证（9 组）
     └── build_fpk.py                     # 标准库打包（Windows 可用）
 ```
 
@@ -47,8 +52,25 @@ fn-panel/
 
 ```bash
 python -m app.server --port 8090
-# 浏览器打开 http://127.0.0.1:8090
+# 根路径 http://127.0.0.1:8090  ->  零界面 CLI 引导文本
+# shell 微应用资源 http://127.0.0.1:8090/shell/  ->  界面
 ```
+
+**v0.6 CLI（主管理入口）**：直接调用 LifecycleManager，与 Web 商店同源。
+
+```bash
+python -m app.server.cli microapp list --json           # 列出（机器可读）
+python -m app.server.cli microapp add ./pkg --id shell --role shell \
+    --signature <HMAC> --capabilities metrics.read --yes
+python -m app.server.cli microapp start shell            # 启动
+python -m app.server.cli microapp stop shell             # 停止（保留入口）
+python -m app.server.cli microapp disable shell          # 关闭（隐藏入口）
+python -m app.server.cli microapp status shell --json    # 三维状态 + 健康检查
+python -m app.server.cli microapp delete shell --yes     # 删除（需显式确认，数据保留）
+# 退出码：0 成功 / 1 业务失败 / 2 参数错误 / 3 状态冲突
+```
+
+fnOS 安装后使用 `cmd/cli`（内部自动定位模块与数据目录）。签名密钥走 `FNPANEL_PLUGIN_SIGNING_KEY`，不得硬编码。
 
 启动微应用后端（可选，各自独立进程；不启动时对应视图显示空态）：
 
@@ -64,7 +86,7 @@ FNPANEL_NETWORK_MOCK=true python microapps/network/app.py  # 5804
 ## 一键验证
 
 ```bash
-# 全量：静态校验 + 自检 + pytest + UI(37) + Docker(6) + P2(15) + 网关(9)
+# 全量：静态校验 + 自检 + pytest + v0.6内核(8) + UI(37) + Docker(6) + P2(15) + 网关(11)
 python scripts/verify_all.py
 
 # 快速：仅静态 + 自检 + pytest（不启浏览器）
@@ -74,8 +96,9 @@ python scripts/verify_all.py --quick
 单项：
 
 ```bash
-python -m app.server --verify                 # 后端自检 18 项
-python -m pytest tests/ -q                    # 单测 29 项
+python -m app.server --verify                 # 后端自检 28 项
+python -m pytest tests/ -q                    # 单测 39 项
+node scripts/verify_v06.mjs                   # v0.6 内核回归 8 项
 node scripts/verify_ui.mjs                    # UI 回归 37 项
 node scripts/verify_microapp.mjs              # Docker 微应用回归 6 项
 node scripts/verify_p2.mjs                    # P2 微应用回归 15 项
@@ -105,7 +128,8 @@ python C:/Users/Administrator/.workbuddy/skills/fnos-app-dev/scripts/check_fpk_p
 ## 安全边界（不可裁剪）
 
 - **双轨身份**：网关 Header 优先、客户端伪造 `X-Trim-*` 一律丢弃；自有账号仅用于非网关入口；两轨并存取较低权限并写 `auth_conflict`。
-- **权限**：33 格三态矩阵从 `role_permission` 表读取（2 允许 / 1 受限 / 0 拒绝），UI 与服务端同源；`viewer` 的文件管理为"可浏览不可写"；越权 403 + `access_denied` 审计。
+- **权限**：39 格（13 权限点 × 3 角色）三态矩阵从 `role_permission` 表读取（2 允许 / 1 受限 / 0 拒绝），UI 与服务端同源；`plugin.delete` 仅 admin 可用；`viewer` 的文件管理为"可浏览不可写"；越权 403 + `access_denied` 审计。
+- **生命周期**：四动作 `add/start/stop/disable/delete` 由 `LifecycleManager` 唯一实现；三维状态 installed/enabled/runtime 正交；非法转换 409、幂等不写审计、健康检查失败自动关闭、状态不一致以安装态为准修复；CLI 与 Web 商店 API 共用同一内核，CLI 审计标记 `auth_source=cli`。
 - **保底**：最后一个 admin 不可降级或停用；fnOS `Isadmin=true` 自动获得 admin。
 - **密码**：PBKDF2-HMAC-SHA256 加盐 200k 次，明文零落库；角色变更后旧会话立即失效；写操作必须携带 CSRF token。
 - **插件**：自研包默认开启但**强制签名**，未签名/签名不合法进隔离区且不可加载，写 `plugin_quarantined`；能力逐项确认 + 风险三级色标。

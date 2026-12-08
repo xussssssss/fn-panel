@@ -1,4 +1,4 @@
-"""3 角色 × 11 权限点三态矩阵，规则从 role_permission 表读取。
+"""3 角色 × 13 权限点三态矩阵（规划 v0.6 §3.6，39 格），规则从 role_permission 表读取。
 
 - granted = 2 -> partial（受限：可浏览不可写）
 - granted = 1 -> allow
@@ -6,6 +6,9 @@
 
 UI 矩阵与服务端校验读取同一份规则；`has_permission(..., write=True)` 时
 partial 视为拒绝，从而把"可浏览不可写"落到服务端而不是只画在界面上。
+
+v0.6 变更：拆出 plugin.stop / plugin.delete 两个独立权限点，
+"删除"仅 admin 可用（四动作最小权限边界）。
 """
 from __future__ import annotations
 
@@ -28,12 +31,14 @@ class Permission(TypedDict):
     risk: str
 
 
-# 与 UI 原型 PERMISSIONS 十一行逐格对应（规划 v0.4 §3.6）
+# 与规划 v0.6 §3.6 的 13 行逐格对应
 PERMISSIONS: tuple[Permission, ...] = (
     {"key": "overview.read", "name": "查看资源概览 / 插件状态", "desc": "只读访问，不含任何写操作", "risk": "low"},
     {"key": "log.read", "name": "查看日志", "desc": "检索系统与服务日志", "risk": "low"},
     {"key": "service.control", "name": "服务启停", "desc": "systemctl 操作，写审计", "risk": "high"},
-    {"key": "plugin.toggle", "name": "插件启用 / 停用", "desc": "切换已安装微应用状态", "risk": "mid"},
+    {"key": "plugin.toggle", "name": "插件启用 / 停用", "desc": "启动与关闭（恢复导航 / 隐藏入口）", "risk": "mid"},
+    {"key": "plugin.stop", "name": "插件停止", "desc": "临时中断运行，保留入口", "risk": "mid"},
+    {"key": "plugin.delete", "name": "插件删除", "desc": "移除安装记录，数据目录保留；仅管理员", "risk": "high"},
     {"key": "plugin.install_official", "name": "安装 / 卸载官方插件", "desc": "经能力确认后装卸官方 .fpk", "risk": "mid"},
     {"key": "plugin.install_thirdparty", "name": "安装第三方 / 开启自研插件包", "desc": "未验证来源与本机代码执行", "risk": "high"},
     {"key": "user.manage", "name": "用户角色分配与停用", "desc": "管理面板访问者权限", "risk": "high"},
@@ -44,11 +49,17 @@ PERMISSIONS: tuple[Permission, ...] = (
 )
 
 # 默认矩阵：数值为 granted（2 允许 / 1 受限 / 0 拒绝）
-# admin 全开；operator 前 5 项 + 文件管理；viewer 前 2 项，文件管理受限。
+# admin 全开；operator 除删除/第三方/用户/审计/设置/系统账号外开放；viewer 两项只读 + 文件受限。
 DEFAULT_GRANTS: dict[str, tuple[int, ...]] = {
-    "admin": (ALLOW,) * 11,
-    "operator": (ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, DENY, DENY, DENY, DENY, ALLOW, DENY),
-    "viewer": (ALLOW, ALLOW, DENY, DENY, DENY, DENY, DENY, DENY, DENY, PARTIAL, DENY),
+    "admin": (ALLOW,) * 13,
+    "operator": (
+        ALLOW, ALLOW, ALLOW, ALLOW, ALLOW,
+        DENY, ALLOW, DENY, DENY, DENY, DENY, ALLOW, DENY,
+    ),
+    "viewer": (
+        ALLOW, ALLOW, DENY, DENY, DENY,
+        DENY, DENY, DENY, DENY, DENY, DENY, PARTIAL, DENY,
+    ),
 }
 
 ROLE_RANK = {"viewer": 0, "operator": 1, "admin": 2}
@@ -94,7 +105,7 @@ def has_permission(settings: Settings, role: str, permission: str, *, write: boo
 
 
 def matrix(settings: Settings) -> dict:
-    """返回 33 格矩阵；grants 保持 bool 供旧前端，levels 提供三态新前端。"""
+    """返回 39 格矩阵；grants 保持 bool 供旧前端，levels 提供三态新前端。"""
     levels = {
         role: [permission_level(settings, role, p["key"]) for p in PERMISSIONS]
         for role in ROLES

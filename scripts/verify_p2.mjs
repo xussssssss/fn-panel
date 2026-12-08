@@ -10,7 +10,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 try {
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/shell/`, { waitUntil: 'networkidle' });
 
   // ---- Cron ----
   await page.click('.nav-item[data-view="cron"]');

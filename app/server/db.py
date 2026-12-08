@@ -74,7 +74,15 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS plugin_state (
     plugin_id TEXT PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
-    installed_at TEXT NOT NULL
+    installed_at TEXT NOT NULL,
+    -- v0.6 生命周期三维状态：installed / enabled / runtime（正交）
+    installed INTEGER NOT NULL DEFAULT 1,
+    runtime TEXT NOT NULL DEFAULT 'stopped',
+    role TEXT NOT NULL DEFAULT 'feature',
+    health TEXT NOT NULL DEFAULT 'ok',
+    package_path TEXT NOT NULL DEFAULT '',
+    signed INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS plugin_quarantine (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,6 +136,16 @@ MIGRATIONS: dict[str, tuple[tuple[str, str], ...]] = {
         ("auth_source", "TEXT NOT NULL DEFAULT 'gateway'"),
     ),
     "audit_log": (("auth_source", "TEXT NOT NULL DEFAULT 'gateway'"),),
+    # v0.6：plugin_state 升级为三维状态；旧行按“已安装 + 之前的 enabled”迁移。
+    "plugin_state": (
+        ("installed", "INTEGER NOT NULL DEFAULT 1"),
+        ("runtime", "TEXT NOT NULL DEFAULT 'stopped'"),
+        ("role", "TEXT NOT NULL DEFAULT 'feature'"),
+        ("health", "TEXT NOT NULL DEFAULT 'ok'"),
+        ("package_path", "TEXT NOT NULL DEFAULT ''"),
+        ("signed", "INTEGER NOT NULL DEFAULT 1"),
+        ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+    ),
 }
 
 # 审计保留期分类：用户与系统账号类 180 天，其余 90 天（规划 §3.4）

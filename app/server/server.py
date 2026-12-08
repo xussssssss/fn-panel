@@ -16,7 +16,10 @@ except ImportError:  # pragma: no cover - Windows 开发路径
     UnixStreamServer = None  # type: ignore[assignment,misc]
 
 from . import __version__
-from . import audit, auth, backup, collectors, db, files, logs, platform, plugins, rbac, services, stream
+from . import (
+    audit, auth, backup, collectors, db, files, lifecycle, logs, platform,
+    plugins, rbac, services, stream,
+)
 from .config import Settings, runtime_info
 
 settings: Settings | None = None
@@ -63,6 +66,53 @@ class Handler(BaseHTTPRequestHandler):
 
     def _error(self, exc: auth.AuthError) -> None:
         self._json(exc.status, {"error": exc.message, "code": exc.status})
+
+    def _text(self, status: int, body: str, *, location: str = "") -> None:
+        """零界面降级：只返回纯文本引导，绝不渲染内置首页。"""
+        raw = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        if location:
+            self.send_header("Location", location)
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _root(self, cfg: Settings, raw_path: str, had_prefix: bool) -> None:
+        """v0.6 根路径：role=shell 微应用未装/已停/异常均给 CLI 引导，不白屏。"""
+        manager = lifecycle.LifecycleManager(cfg)
+        shell = manager.find_by_role("shell")
+        prefix = cfg.gateway_prefix.rstrip("/")
+        if shell is None:
+            self._text(200, (
+                "fnPanel 内核已就绪（零界面模式）。\n"
+                "尚未安装主页面微应用，请执行：\n"
+                "  fnpanel microapp add <主页面包> --id shell --role shell\n"
+                "  fnpanel microapp start shell\n"
+                "安装后刷新本页即可跳转。\n"
+            ))
+            return
+        if not shell["installed"]:
+            self._text(200, "请先安装主页面微应用：fnpanel microapp add <主页面包> --id shell --role shell\n")
+            return
+        if not shell["enabled"] or shell["runtime"] != "running":
+            self._text(410, (
+                f"主页面微应用（{shell['id']}）已关闭或停止。\n"
+                f"  fnpanel microapp start {shell['id']}\n"
+            ))
+            return
+        if shell["health"] == "failed":
+            self._text(503, (
+                f"主页面微应用（{shell['id']}）健康检查失败。\n"
+                f"  fnpanel microapp status {shell['id']}\n"
+            ))
+            return
+        # 已安装且健康：302 跳转到 shell 微应用资源（由网关/静态层提供）
+        entry = shell["package_path"] or "shell"
+        slug = entry.strip("/") or "shell"
+        target = f"{prefix}/{slug}/" if had_prefix else f"/{slug}/"
+        self._text(302, "正在跳转主页面微应用…", location=target)
 
     @staticmethod
     def _match_microapp(path: str) -> tuple[str, str] | None:
@@ -179,10 +229,16 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/"):
                 self._api(method, path, query, cfg)
             elif method == "GET":
-                # 首页注入 base：网关请求用网关前缀，本地开发用根路径
-                rel = "index.html" if path in {"/", ""} else path
-                base = (prefix + "/") if had_prefix else "/"
-                self._static(rel, base=base)
+                if path in {"/", ""}:
+                    # v0.6：根路径不再返回自带首页，只做微应用发现与降级引导
+                    self._root(cfg, raw_path, had_prefix)
+                else:
+                    base = (prefix + "/") if had_prefix else "/"
+                    # shell 微应用资源入口：/shell/ -> 主页面静态资源
+                    if path in {"/shell", "/shell/"}:
+                        self._static("index.html", base=base)
+                    else:
+                        self._static(path, base=base)
             else:
                 self._json(HTTPStatus.METHOD_NOT_ALLOWED, {"error": "不支持的方法"})
         except auth.AuthError as exc:
@@ -540,6 +596,62 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, platform.system_account_op(cfg, self._body(), user))
             return
 
+        # ---------- v0.6 生命周期 API：Web 商店与 CLI 共用 LifecycleManager ----------
+        if path in {"/api/microapps", "/api/microapp/lifecycle"} and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            manager = lifecycle.LifecycleManager(cfg)
+            self._json(200, {"apps": manager.list(include_removed="all" in query)})
+            return
+
+        if path.startswith("/api/microapp/lifecycle/") and method == "POST":
+            parts = path.split("/")
+            # /api/microapp/lifecycle/{action}[/{id}]
+            action = parts[4] if len(parts) > 4 else ""
+            app_id = parts[5] if len(parts) > 5 else ""
+            body = self._body()
+            self._csrf(user)
+            actor = lifecycle.Actor.from_user(user)
+            manager = lifecycle.LifecycleManager(cfg)
+            perm = {
+                "start": "plugin.toggle", "stop": "plugin.stop",
+                "disable": "plugin.toggle", "delete": "plugin.delete",
+                "add": "plugin.install_official", "health": "plugin.toggle",
+            }.get(action)
+            if perm is None:
+                self._json(404, {"error": "未知生命周期动作"})
+                return
+            if action == "add" and body.get("source") == "unverified":
+                perm = "plugin.install_thirdparty"
+            auth.require(cfg, user, perm, write=True)
+            app_id = app_id or str(body.get("id", ""))
+            try:
+                if action == "add":
+                    result = manager.add(
+                        app_id, str(body.get("package", "")), actor=actor,
+                        signature=str(body.get("signature", "")),
+                        capabilities=body.get("capabilities"),
+                        role=str(body.get("role", "feature")),
+                        confirmed=bool(body.get("confirmed")),
+                    )
+                elif action == "health":
+                    result = manager.health_check(app_id, actor=actor)
+                else:
+                    kwargs = {"actor": actor}
+                    if action == "delete":
+                        kwargs["yes"] = bool(body.get("yes"))
+                    result = getattr(manager, action)(app_id, **kwargs)
+                self._json(200, result)
+            except auth.AuthError as exc:
+                self._json(exc.status, {"error": exc.message, "code": exc.status})
+            return
+
+        if path.startswith("/api/microapp/lifecycle/") and method == "GET":
+            parts = path.split("/")
+            if len(parts) >= 5 and parts[4] == "status":
+                auth.require(cfg, user, "overview.read")
+                self._json(200, lifecycle.LifecycleManager(cfg).status(parts[5]))
+                return
+
         # P2 微应用通用代理：/api/microapp/{id}/{resource}/... 与兼容别名 /api/containers...
         micro = self._match_microapp(path)
         if micro and method in {"GET", "POST"}:
@@ -598,6 +710,8 @@ def serve(cfg: Settings) -> None:
     db.bootstrap(cfg)
     rbac.ensure_rules(cfg)
     db.purge_old(cfg)
+    # v0.6：启动时以安装态为准修复不一致组合并写 state_inconsistent 审计
+    lifecycle.LifecycleManager(cfg).reconcile(actor=lifecycle.Actor("system", "system", "cli"))
 
     if cfg.socket_path and UnixServer is not None:
 

@@ -16,9 +16,15 @@ page.on('pageerror', e => pageErrors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
 
 try {
-  // 1. 首页经网关前缀打开，base 标签指向网关路径
-  const resp = await page.goto(`${BASE}${PREFIX}`, { waitUntil: 'networkidle' });
-  check('网关首页 HTTP 200', resp?.status() === 200);
+  // 0. v0.6：主程序根路径为零界面引导（网关前缀下同样生效）
+  const rootResp = await fetch(`${BASE}${PREFIX}/`, { redirect: 'manual' });
+  const rootText = await rootResp.text();
+  check('根路径零界面引导', rootResp.status === 200 && rootText.includes('fnpanel microapp add'));
+  check('根路径不含 HTML', !rootText.includes('<html'));
+
+  // 1. shell 微应用资源经网关前缀打开，base 标签指向网关路径
+  const resp = await page.goto(`${BASE}${PREFIX}/shell/`, { waitUntil: 'networkidle' });
+  check('网关 shell 资源 HTTP 200', resp?.status() === 200);
   const base = await page.locator('base').getAttribute('href');
   check('base 指向网关前缀', base === `${PREFIX}/`, `base=${base}`);
 

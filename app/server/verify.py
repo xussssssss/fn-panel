@@ -5,7 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import auth, backup, db, files, platform, plugins, rbac
+from . import auth, backup, db, files, lifecycle, platform, plugins, rbac
 from .config import Settings
 
 
@@ -26,13 +26,18 @@ def run_verify() -> int:
         rbac.ensure_rules(cfg)
 
         m = rbac.matrix(cfg)
-        checks.append(_check("权限矩阵 33 格", m["total"] == 33, f"total={m['total']}"))
-        checks.append(_check("允许格 20 / 其余 13", m["allowed"] == 20, f"allowed={m['allowed']}"))
+        checks.append(_check("权限矩阵 39 格", m["total"] == 39, f"total={m['total']}"))
+        checks.append(_check("允许格 23 / 其余 16", m["allowed"] == 23, f"allowed={m['allowed']}"))
         checks.append(_check(
             "viewer 文件管理为受限第三态",
-            m["levels"]["viewer"][9] == "partial"
+            m["levels"]["viewer"][11] == "partial"
             and rbac.has_permission(cfg, "viewer", "file.manage")
             and not rbac.has_permission(cfg, "viewer", "file.manage", write=True),
+        ))
+        checks.append(_check(
+            "删除仅 admin 可用",
+            rbac.has_permission(cfg, "admin", "plugin.delete", write=True)
+            and not rbac.has_permission(cfg, "operator", "plugin.delete", write=True),
         ))
         checks.append(_check(
             "viewer 仅 2 项只读",
@@ -49,6 +54,7 @@ def run_verify() -> int:
 
         # 审计：写操作 100% 落库，auth_source 字段存在
         from .audit import query, record
+        from .db import write_tx
         record(cfg, "1000", "service.control", "ssh.service:start", "success", "梁策")
         rec = query(cfg, 10)
         checks.append(_check(
@@ -130,6 +136,74 @@ def run_verify() -> int:
         except (auth.AuthError, ValueError):
             strategy_ok = True
         checks.append(_check("备份策略白名单", strategy_ok))
+
+        # v0.6 生命周期内核：四动作 + 状态机 + 非法转换 + 幂等不写审计
+        mgr = lifecycle.LifecycleManager(cfg)
+        cli_actor = lifecycle.Actor.from_cli("verify")
+        with tempfile.TemporaryDirectory(prefix="fnpanel-app-") as appdir:
+            (Path(appdir) / "manifest.json").write_text(
+                '{"id":"demoapp","name":"Demo","version":"1.0",'
+                '"capabilities":["metrics.read"],"role":"feature"}',
+                encoding="utf-8",
+            )
+            saved_key = os.environ.get(plugins.SIGNING_KEY_ENV)
+            os.environ[plugins.SIGNING_KEY_ENV] = "verify-only-key"
+            try:
+                signature = _sign_for_verify(
+                    {"id": "demoapp", "version": "1.0", "capabilities": ["metrics.read"]},
+                    "verify-only-key",
+                )
+                added = mgr.add("demoapp", appdir, actor=cli_actor, signature=signature,
+                                capabilities=["metrics.read"], confirmed=True)
+                checks.append(_check(
+                    "add -> installed + running",
+                    added["installed"] and added["enabled"] and added["status"] == "running",
+                ))
+                stopped = mgr.stop("demoapp", actor=cli_actor)
+                checks.append(_check(
+                    "stop 保留入口 -> enabled + stopped",
+                    stopped["enabled"] and stopped["runtime"] == "stopped",
+                ))
+                before = len(query(cfg, 200))
+                mgr.stop("demoapp", actor=cli_actor)  # 幂等
+                checks.append(_check("重复 stop 幂等不写审计", len(query(cfg, 200)) == before))
+                disabled = mgr.disable("demoapp", actor=cli_actor)
+                checks.append(_check(
+                    "disable -> disabled + stopped",
+                    not disabled["enabled"] and disabled["status"] == "disabled",
+                ))
+                try:
+                    mgr.stop("demoapp", actor=cli_actor)
+                    illegal = False
+                except auth.AuthError as exc:
+                    illegal = exc.status == 409
+                checks.append(_check("已关闭执行 stop -> 409", illegal))
+                started = mgr.start("demoapp", actor=cli_actor)
+                checks.append(_check("start 从关闭恢复 -> running", started["status"] == "running"))
+                try:
+                    mgr.delete("demoapp", actor=cli_actor)
+                    no_yes = False
+                except auth.AuthError:
+                    no_yes = True
+                checks.append(_check("delete 缺 --yes 被拒", no_yes))
+                removed = mgr.delete("demoapp", actor=cli_actor, yes=True)
+                checks.append(_check(
+                    "delete -> removed 且状态归一",
+                    not removed["installed"] and not removed["enabled"]
+                    and removed["runtime"] == "stopped",
+                ))
+                # 非法组合修复：removed + enabled 应以 installed 为准
+                with write_tx(cfg) as conn:
+                    conn.execute(
+                        "UPDATE plugin_state SET enabled=1, runtime='running' WHERE plugin_id='demoapp'"
+                    )
+                fixed = mgr.reconcile(actor=cli_actor)
+                checks.append(_check("状态不一致以安装态为准修复", "demoapp" in fixed))
+            finally:
+                if saved_key is None:
+                    os.environ.pop(plugins.SIGNING_KEY_ENV, None)
+                else:
+                    os.environ[plugins.SIGNING_KEY_ENV] = saved_key
 
         # 采集字段不造假
         from . import collectors
