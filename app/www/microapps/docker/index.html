@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker 容器管理 · 微应用</title>
+<style>
+/* 微应用只共享 host 下发的 CSS 变量令牌，不共享业务代码 */
+:root{--font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--fs-sm:.8125rem;--r-sm:6px;--r-md:10px;--t-fast:140ms}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body,system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif);font-size:.875rem;color:var(--text-1,#ddd);background:var(--surface-1,#1a1c20);padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:16px}
+.kpi-label{font-size:.78rem;color:var(--text-3)}
+.kpi-val{font-family:var(--font-mono);font-size:1.5rem;font-weight:700;margin-top:8px}
+.kpi-sub{font-size:.72rem;color:var(--text-3);margin-top:5px}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.table{width:100%;border-collapse:collapse;font-size:.82rem}
+.table th{text-align:left;padding:11px 14px;color:var(--text-3);font-size:.72rem;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.table td{padding:12px 14px;border-bottom:1px solid var(--border-soft,rgba(140,170,220,.08))}
+.table tr:hover td{background:var(--surface-2)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.76rem}
+.status .dot{width:7px;height:7px;border-radius:50%}
+.status.on{color:var(--success)} .status.on .dot{background:var(--success)}
+.status.off{color:var(--text-3)} .status.off .dot{background:var(--text-disabled)}
+.mono{font-family:var(--font-mono)}
+.btn{padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font-size:.74rem;cursor:pointer}
+.btn:hover{border-color:var(--border-strong)}
+</style>
+</head>
+<body>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">运行中容器</div><div class="kpi-val" id="kRunning">—</div><div class="kpi-sub" id="kRunningSub">—</div></div>
+  <div class="kpi"><div class="kpi-label">镜像占用</div><div class="kpi-val">—</div><div class="kpi-sub">示范数据</div></div>
+  <div class="kpi"><div class="kpi-label">容器 CPU</div><div class="kpi-val">—</div><div class="kpi-sub">示范数据</div></div>
+</div>
+<div class="panel"><table class="table">
+  <thead><tr><th>容器</th><th>状态</th><th>端口</th><th>CPU</th><th>内存</th><th style="text-align:right">操作</th></tr></thead>
+  <tbody id="ctBody"></tbody>
+</table></div>
+<script src="bridge.js"></script>
+<script>
+const bridge = window.fnPanelBridge;
+// 向 host 请求主题令牌（postMessage 契约）
+bridge.ready();
+
+async function load() {
+  try {
+    const res = await fetch(bridge.api('containers'));
+    const data = await res.json();
+    const containers = data.containers || [];
+    const running = containers.filter(c => c.status === 'running').length;
+    document.getElementById('kRunning').textContent = `${running} / ${containers.length}`;
+    document.getElementById('kRunningSub').textContent = `${containers.length - running} 个已停止 · ${data.source === 'mock' ? '演示数据' : 'Docker'}`;
+    document.getElementById('ctBody').innerHTML = containers.map(c => `
+      <tr><td><div>${c.name}<div class="mono" style="color:var(--text-3);font-size:.72rem">${c.image}</div></div></td>
+      <td><span class="status ${c.status === 'running' ? 'on' : 'off'}"><span class="dot"></span>${c.status === 'running' ? '运行中' : '已停止'}</span></td>
+      <td class="mono" style="color:var(--text-2);font-size:.76rem">${c.ports}</td>
+      <td class="mono">${c.cpu}</td><td class="mono">${c.mem}</td>
+      <td style="text-align:right"><button class="btn" onclick="action('${c.name}','${c.status === 'running' ? 'stop' : 'start'}')">${c.status === 'running' ? '停止' : '启动'}</button></td></tr>
+    `).join('');
+  } catch (e) {
+    document.getElementById('ctBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-3)">微应用数据加载失败：${e.message}</td></tr>`;
+  }
+}
+
+async function action(name, act) {
+  const ok = await bridge.confirm(`确认${act === 'stop' ? '停止' : '启动'}容器？`, `${name} — 该操作经 docker.manage 授权，写入审计日志。`);
+  if (!ok) return;
+  try {
+    await fetch(bridge.api(`containers/${name}/${act}`), { method: 'POST' });
+    bridge.toast(`${name} 已${act === 'stop' ? '停止' : '启动'}`, 'success');
+    load();
+  } catch (e) { bridge.toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>

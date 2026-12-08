@@ -1,0 +1,8 @@
+#!/bin/bash
+# 卸载后：默认保留数据目录（TRIM_PKGVAR），仅清理临时文件
+set -u
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+TMPDIR="${TRIM_PKGTMP:-$APPDIR/tmp}"
+rm -f "$TMPDIR/fnpanel.pid" "$APPDIR/app.sock" 2>/dev/null || true
+echo "临时文件已清理，用户数据已保留"
+exit 0

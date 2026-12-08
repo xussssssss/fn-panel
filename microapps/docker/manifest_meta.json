@@ -1,0 +1,11 @@
+{
+  "id": "docker",
+  "name": "Docker 容器管理",
+  "version": "v1.4.2",
+  "source": "official",
+  "capabilities": [
+    {"name": "metrics.read", "desc": "读取主机资源指标", "risk": "low"},
+    {"name": "docker.manage", "desc": "启停容器、读取容器状态与日志", "risk": "high"}
+  ],
+  "contract_version": 1
+}

@@ -1,0 +1,17 @@
+#!/bin/bash
+# 安装后回调：写版本标记（数据目录不可写时跳过，不阻断安装）
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel install_callback] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+
+if mkdir -p "$DATADIR" 2>/dev/null; then
+  printf '%s\n' "${version:-0.1.0}" > "$DATADIR/.installed_version" 2>/dev/null \
+    || fail_msg "版本标记写入跳过（目录只读，不影响安装）"
+else
+  fail_msg "数据目录未就绪，跳过版本标记"
+fi
+fail_msg "安装回调完成"
+exit 0

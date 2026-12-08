@@ -1,0 +1,103 @@
+#!/bin/bash
+# fnPanel 主服务：start / stop / status
+# 统一网关模式：服务监听 ${TRIM_APPDEST}/app.sock
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel main] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+RUNTIME_BIN="/var/apps/python312/target/bin"
+[ -d "$RUNTIME_BIN" ] && export PATH="$RUNTIME_BIN:$PATH"
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+TMPDIR="${TRIM_PKGTMP:-$APPDIR/tmp}"
+SOCKET="$APPDIR/app.sock"
+PIDFILE="$TMPDIR/fnpanel.pid"
+LOGFILE="$TMPDIR/fnpanel.log"
+
+mkdir -p "$TMPDIR" 2>/dev/null || true
+cd "$APPDIR" || { fail_msg "无法进入应用目录: $APPDIR"; exit 1; }
+
+# 兼容两种布局：开发源码在 app/server，安装后 app.tgz 解包到 target/server
+if [ -d "$APPDIR/server" ]; then
+  PYMODULE="server"
+elif [ -d "$APPDIR/app/server" ]; then
+  PYMODULE="app.server"
+else
+  fail_msg "找不到服务模块（server/ 与 app/server/ 均不存在）"
+  exit 1
+fi
+
+running() {
+  [ -f "$PIDFILE" ] || return 1
+  local pid
+  pid=$(cat "$PIDFILE" 2>/dev/null)
+  [ -n "$pid" ] || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  return 0
+}
+
+start() {
+  if running; then
+    fail_msg "fnPanel 已在运行"
+    exit 0
+  fi
+  rm -f "$SOCKET"
+  # 网关前缀：与 app/ui/config 的 gatewayPrefix 保持一致，用于剥离转发路径与生成资源 base
+  FNPANEL_DATA_DIR="$DATADIR" FNPANEL_SOCKET="$SOCKET" \
+    FNPANEL_GATEWAY_PREFIX="${FNPANEL_GATEWAY_PREFIX:-/app/fnpanel}" \
+    nohup python3 -m "$PYMODULE" >>"$LOGFILE" 2>&1 &
+  echo $! > "$PIDFILE"
+  local i=0
+  while [ "$i" -lt 30 ]; do
+    if [ -S "$SOCKET" ] && running; then
+      fail_msg "fnPanel 已启动（模块 $PYMODULE）"
+      exit 0
+    fi
+    sleep 0.2
+    i=$((i + 1))
+  done
+  fail_msg "启动失败，模块=$PYMODULE，请查看日志: $LOGFILE"
+  exit 1
+}
+
+stop() {
+  if ! running; then
+    rm -f "$SOCKET"
+    fail_msg "fnPanel 未运行"
+    exit 0
+  fi
+  local pid
+  pid=$(cat "$PIDFILE")
+  kill "$pid" 2>/dev/null
+  local i=0
+  while [ "$i" -lt 25 ]; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.2
+    i=$((i + 1))
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid" 2>/dev/null
+  fi
+  rm -f "$PIDFILE" "$SOCKET"
+  fail_msg "fnPanel 已停止"
+}
+
+status() {
+  if running; then
+    echo "运行中"
+    exit 0
+  fi
+  echo "未运行"
+  exit 3
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  status) status ;;
+  *)
+    echo "用法: $0 {start|stop|status}" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "fnpanel.main": {
+      "title": "飞牛运维面板",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fnpanel",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnpanel",
+      "allUsers": true
+    }
+  }
+}

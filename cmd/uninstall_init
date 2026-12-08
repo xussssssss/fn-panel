@@ -1,0 +1,7 @@
+#!/bin/bash
+# 卸载前：停止服务，避免数据库写入中被删包
+set -u
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+"$SCRIPT_DIR/main" stop 2>/dev/null || true
+echo "服务已停止，可安全卸载"
+exit 0

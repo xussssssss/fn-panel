@@ -1,0 +1,375 @@
+"""ThreadingHTTPServer 路由层：静态资源 + JSON API + SSE，零第三方依赖。"""
+from __future__ import annotations
+
+import json
+import mimetypes
+import threading
+import time
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+try:  # UnixStreamServer 在 Windows 上不存在，网关模式仅在 Linux 使用
+    from socketserver import UnixStreamServer
+except ImportError:  # pragma: no cover - Windows 开发路径
+    UnixStreamServer = None  # type: ignore[assignment,misc]
+
+from . import __version__
+from . import audit, auth, collectors, db, logs, plugins, rbac, services, stream
+from .config import Settings, runtime_info
+
+settings: Settings | None = None
+_tick = 0
+_tick_lock = threading.Lock()
+
+
+def _s(settings_obj: Settings) -> Settings:
+    if settings_obj is None:
+        raise RuntimeError("Settings 未初始化")
+    return settings_obj
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = f"fnPanel/{__version__}"
+
+    def log_message(self, fmt: str, *args: object) -> None:
+        # 精简日志，避免刷屏
+        print(f"[fnPanel] {self.address_string()} - {fmt % args}")
+
+    # ---------- helpers ----------
+    def _json(self, status: int, payload: object) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _error(self, exc: auth.AuthError) -> None:
+        self._json(exc.status, {"error": exc.message, "code": exc.status})
+
+    def _body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        if length <= 0:
+            return {}
+        try:
+            raw = self.rfile.read(length).decode("utf-8")
+            return json.loads(raw) if raw else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise auth.AuthError(HTTPStatus.BAD_REQUEST, "请求体不是合法 JSON")
+
+    def _csrf(self, user: auth.User) -> None:
+        token = self.headers.get("X-CSRF-Token", "")
+        expected = auth.issue_session(_s(settings), user.uid, user.role)
+        if token and token != expected:
+            raise auth.AuthError(HTTPStatus.FORBIDDEN, "CSRF 校验失败")
+
+    def _static(self, rel: str, base: str = "/") -> None:
+        root = _s(settings).static_dir.resolve()
+        # 微应用静态资源位于 app/www/microapps/ 下，仍在同一静态根内
+        target = (root / rel.lstrip("/")).resolve()
+        # is_relative_to 跨平台安全（Windows 分隔符为 \，字符串前缀判断会误判）
+        if not target.is_relative_to(root):
+            self._json(404, {"error": "资源不存在"})
+            return
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.exists() or not target.is_file():
+            self._json(404, {"error": "资源不存在"})
+            return
+        mime = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if mime.startswith("text/") or mime in {"application/javascript", "application/json"}:
+            mime += "; charset=utf-8"
+        data = target.read_bytes()
+        # 仅主页面注入 base；微应用 iframe 有独立文档，注入会破坏其相对资源路径
+        if target.name == "index.html" and target.parent == root:
+            text = data.decode("utf-8")
+            if "<base " not in text:
+                tag = f'<base href="{base}">'
+                text = text.replace("<head>", f"<head>\n{tag}", 1)
+                data = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache" if target.suffix == ".html" else "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(data)
+
+    # ---------- routes ----------
+    def do_GET(self) -> None:  # noqa: N802 - stdlib API
+        self._dispatch("GET")
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._dispatch("POST")
+
+    def _dispatch(self, method: str) -> None:
+        global _tick
+        cfg = _s(settings)
+        parsed = urlsplit(self.path)
+        raw_path = parsed.path
+        # fnOS 统一网关把 /app/fnpanel/... 整段路径转发进来，需剥离前缀再路由。
+        # 本地开发无前缀时 prefix 不匹配，行为不变。
+        prefix = cfg.gateway_prefix.rstrip("/")
+        path = raw_path
+        had_prefix = bool(prefix and (path == prefix or path.startswith(prefix + "/")))
+        if had_prefix:
+            path = path[len(prefix):] or "/"
+        query = parse_qs(parsed.query)
+        try:
+            if path.startswith("/api/"):
+                self._api(method, path, query, cfg)
+            elif method == "GET":
+                # 首页注入 base：网关请求用网关前缀，本地开发用根路径
+                rel = "index.html" if path in {"/", ""} else path
+                base = (prefix + "/") if had_prefix else "/"
+                self._static(rel, base=base)
+            else:
+                self._json(HTTPStatus.METHOD_NOT_ALLOWED, {"error": "不支持的方法"})
+        except auth.AuthError as exc:
+            self._error(exc)
+        except Exception as exc:  # noqa: BLE001 - 顶层兜底，记录后返回 500
+            import traceback
+            traceback.print_exc()
+            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "服务内部错误"})
+
+    def _api(self, method: str, path: str, query: dict, cfg: Settings) -> None:
+        global _tick
+        # 公开端点：无需身份
+        if path == "/api/health" and method == "GET":
+            self._json(200, {"ok": True, "version": __version__, "dev": cfg.dev_mode})
+            return
+
+        user = auth.resolve_user(cfg, self)
+
+        if path == "/api/session" and method == "GET":
+            self._json(200, {
+                "user": {
+                    "uid": user.fnos_userid, "name": user.display_name,
+                    "role": user.role, "is_admin": user.is_admin,
+                    "csrf": user.session_token, "dev_mode": cfg.dev_mode,
+                },
+                "permissions": rbac.matrix(cfg),
+                "host": runtime_info(),
+            })
+            return
+
+        if path == "/api/metrics" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            with _tick_lock:
+                _tick += 1
+                current = _tick
+            data = collectors.collect(cfg, current)
+            db.purge_old(cfg)
+            stream.broadcast("metrics", data)
+            self._json(200, data)
+            return
+
+        if path == "/api/metrics/history" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            rows = db.get_conn(cfg).execute(
+                "SELECT ts, cpu, mem, disk FROM metric_sample ORDER BY id DESC LIMIT 120"
+            ).fetchall()
+            self._json(200, {"samples": [dict(r) for r in reversed(rows)]})
+            return
+
+        if path == "/api/services" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, services.list_services(cfg))
+            return
+
+        if path.startswith("/api/services/") and method == "POST":
+            auth.require(cfg, user, "service.control")
+            self._csrf(user)
+            parts = path.split("/")
+            name, action = parts[3], parts[4] if len(parts) > 4 else ""
+            self._json(200, services.service_action(cfg, name, action, user))
+            return
+
+        if path == "/api/logs" and method == "GET":
+            auth.require(cfg, user, "log.read")
+            self._json(200, logs.query_logs(
+                cfg,
+                query.get("q", [""])[0],
+                query.get("level", ["ALL"])[0],
+                int(query.get("limit", ["200"])[0]),
+            ))
+            return
+
+        if path == "/api/plugins" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, plugins.list_plugins(cfg))
+            return
+
+        if path.startswith("/api/plugins/") and method == "POST":
+            self._csrf(user)
+            parts = path.split("/")
+            plugin_id, action = parts[3], parts[4] if len(parts) > 4 else ""
+            body = self._body()
+            if action == "toggle":
+                auth.require(cfg, user, "plugin.toggle")
+                self._json(200, plugins.toggle_plugin(cfg, plugin_id, bool(body.get("enabled")), user))
+            elif action == "install":
+                auth.require(
+                    cfg, user,
+                    "plugin.install_thirdparty" if body.get("source") == "unverified" else "plugin.install_official",
+                )
+                self._json(200, plugins.install_plugin(cfg, plugin_id, user, body.get("capabilities", [])))
+            elif action == "uninstall":
+                auth.require(cfg, user, "plugin.install_official")
+                self._json(200, plugins.uninstall_plugin(cfg, plugin_id, user))
+            else:
+                self._json(404, {"error": "未知插件操作"})
+            return
+
+        if path == "/api/users" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, {"users": auth.list_users(cfg), "admin_count": auth.count_admins(cfg)})
+            return
+
+        if path.startswith("/api/users/") and method == "POST":
+            auth.require(cfg, user, "user.manage")
+            self._csrf(user)
+            parts = path.split("/")
+            target_uid, action = parts[3], parts[4] if len(parts) > 4 else ""
+            if action == "role":
+                auth.assign_role(cfg, target_uid, self._body().get("role", ""), user)
+            elif action == "toggle":
+                auth.toggle_user(cfg, target_uid, user)
+            else:
+                self._json(404, {"error": "未知用户操作"})
+                return
+            self._json(200, {"ok": True})
+            return
+
+        if path == "/api/permissions/matrix" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, rbac.matrix(cfg))
+            return
+
+        if path == "/api/audit" and method == "GET":
+            auth.require(cfg, user, "audit.read")
+            self._json(200, {"entries": audit.query(cfg, int(query.get("limit", ["100"])[0]))})
+            return
+
+        if path == "/api/audit/simulate-denied" and method == "POST":
+            self._csrf(user)
+            from .audit import record as rec
+            rec(cfg, user.fnos_userid, "access_denied", "simulated", "denied", user.display_name,
+                "模拟越权请求，用于验证 403 文案与审计")
+            self._json(403, {"error": "403 · 当前角色无此权限，已写入 access_denied 审计", "code": 403})
+            return
+
+        if path == "/api/settings" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            rows = db.get_conn(cfg).execute("SELECT key, value FROM settings").fetchall()
+            self._json(200, {"settings": {r["key"]: r["value"] for r in rows}})
+            return
+
+        if path == "/api/settings" and method == "POST":
+            auth.require(cfg, user, "settings.write")
+            self._csrf(user)
+            body = self._body()
+            with db.write_tx(cfg) as conn:
+                for key, value in body.items():
+                    if not isinstance(key, str) or len(key) > 60 or not isinstance(value, str):
+                        raise auth.AuthError(HTTPStatus.BAD_REQUEST, "设置项必须是短键名与字符串值")
+                    conn.execute(
+                        "INSERT INTO settings(key, value) VALUES (?,?) "
+                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                        (key, value),
+                    )
+            audit.record(cfg, user.fnos_userid, "settings.write", ",".join(body), "success", user.display_name)
+            self._json(200, {"ok": True})
+            return
+
+        if path.startswith("/api/containers") and method in {"GET", "POST"}:
+            # 示范微应用代理：主程序经 HTTP JSON 契约聚合独立微应用
+            auth.require(cfg, user, "service.control" if method == "POST" else "overview.read")
+            import json as _json
+            import urllib.request
+            import os
+            upstream = os.environ.get("FNPANEL_DOCKER_URL", "http://127.0.0.1:5801")
+            suffix = path[len("/api/containers"):]
+            target = f"{upstream}/containers{suffix}"
+            try:
+                req = urllib.request.Request(target, method=method)
+                if method == "POST":
+                    req.add_header("Content-Type", "application/json")
+                    req.data = b"{}"
+                with urllib.request.urlopen(req, timeout=6) as resp:
+                    self._json(resp.status, _json.loads(resp.read().decode("utf-8")))
+            except Exception:
+                # 微应用未启动时返回空态，不让主界面崩
+                self._json(200, {"containers": [], "source": "unavailable", "reason": "微应用未运行"})
+            return
+
+        if path == "/api/stream" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            q = stream.subscribe()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            try:
+                for chunk in stream.stream(q):
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+
+        self._json(404, {"error": "接口不存在"})
+
+
+class UnixHandler(Handler):
+    """统一网关转发到 Unix Socket，客户端地址为空时按可信网关处理。"""
+
+    def address_string(self) -> str:
+        return "gateway"
+
+
+class TCPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+if UnixStreamServer is not None:  # pragma: no cover - Linux 网关路径
+    class UnixServer(UnixStreamServer):
+        daemon_threads = True
+
+        def __init__(self, path: str, handler) -> None:
+            if Path(path).exists():
+                Path(path).unlink()
+            super().__init__(path, handler)
+else:
+    UnixServer = None  # type: ignore[assignment,misc]
+
+
+def serve(cfg: Settings) -> None:
+    global settings
+    settings = cfg
+    db.bootstrap(cfg)
+    rbac.ensure_rules(cfg)
+    db.purge_old(cfg)
+
+    if cfg.socket_path and UnixServer is not None:
+
+        cfg.socket_path.parent.mkdir(parents=True, exist_ok=True)
+        server = UnixServer(str(cfg.socket_path), UnixHandler)
+        print(f"fnPanel 监听 Unix Socket: {cfg.socket_path}")
+    elif cfg.socket_path:
+        raise RuntimeError("当前平台不支持 Unix Socket，请使用 TCP 端口模式")
+    else:
+        server = TCPServer((cfg.host, cfg.port), Handler)
+        print(f"fnPanel 开发服务: http://{cfg.host}:{cfg.port}  (mock={cfg.mock_data})")
+    try:
+        server.serve_forever(poll_interval=0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        db.close_conn()

@@ -1,0 +1,14 @@
+#!/bin/bash
+# 配置向导展示前：回显当前安装版本
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel config_init] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+if [ -f "$DATADIR/.installed_version" ]; then
+  fail_msg "当前版本: $(cat "$DATADIR/.installed_version" 2>/dev/null)"
+else
+  fail_msg "未安装或版本标记不可读"
+fi
+exit 0

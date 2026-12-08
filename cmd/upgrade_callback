@@ -1,0 +1,13 @@
+#!/bin/bash
+# 升级后：更新版本标记；数据库迁移由后端 bootstrap 幂等执行
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel upgrade_callback] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+mkdir -p "$DATADIR" 2>/dev/null || fail_msg "数据目录未就绪"
+printf '%s\n' "${version:-0.1.0}" > "$DATADIR/.installed_version" 2>/dev/null \
+  || fail_msg "版本标记写入跳过（目录只读）"
+fail_msg "升级回调完成"
+exit 0

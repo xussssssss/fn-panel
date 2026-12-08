@@ -1,0 +1,15 @@
+#!/bin/bash
+# 安装前准备：尽力创建数据/临时目录，失败不阻断安装（fnOS 框架随后会授权）
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel install_init] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+TMPDIR="${TRIM_PKGTMP:-$APPDIR/tmp}"
+
+# 安装阶段包用户可能尚未获得数据目录权限，mkdir 失败仅记录，不能 exit 1
+mkdir -p "$DATADIR" 2>/dev/null || fail_msg "数据目录稍后由框架准备: $DATADIR"
+mkdir -p "$TMPDIR" 2>/dev/null || fail_msg "临时目录稍后由框架准备: $TMPDIR"
+fail_msg "目录检查完成"
+exit 0

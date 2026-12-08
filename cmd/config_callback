@@ -1,0 +1,11 @@
+#!/bin/bash
+# 配置向导提交后：设置由后端读写 SQLite settings，此处仅记录
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel config_callback] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+mkdir -p "$DATADIR" 2>/dev/null || fail_msg "数据目录未就绪，配置由后端写入"
+fail_msg "配置已提交"
+exit 0

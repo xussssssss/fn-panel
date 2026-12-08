@@ -1,0 +1,16 @@
+#!/bin/bash
+# 升级前：尽力备份 SQLite 数据文件，失败不阻断升级
+set -u
+LOG="${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+fail_msg() { printf '[fnPanel upgrade_init] %s\n' "$1" >> "$LOG" 2>/dev/null || true; }
+
+APPDIR="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+DATADIR="${TRIM_PKGVAR:-$APPDIR/data}"
+DB="$DATADIR/fnpanel.db"
+if [ -f "$DB" ]; then
+  cp -p "$DB" "$DB.bak" 2>/dev/null && fail_msg "已备份数据库: $DB.bak" \
+    || fail_msg "数据库备份跳过（只读），保留原文件"
+else
+  fail_msg "无既有数据库，跳过备份"
+fi
+exit 0

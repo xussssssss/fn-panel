@@ -1,0 +1,10 @@
+appname="fnpanel_docker"
+version="1.4.2"
+display_name="Docker 容器管理"
+desc="fnPanel 官方示范微应用：容器列表、启停与资源占用。"
+maintainer="fnpanel"
+source="thirdparty"
+platform="all"
+install_dep_apps=python312
+desktop_uidir="ui"
+desktop_applaunchname="fnpanel_docker.main"

@@ -1,0 +1,5 @@
+{
+  "defaults": { "run-as": "package" },
+  "username": "fnpanel_docker_user",
+  "groupname": "fnpanel_docker_group"
+}
