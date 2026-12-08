@@ -132,6 +132,7 @@ svg{display:block}
 .nav-group.collapsed .nav-group-head .caret{transform:rotate(-90deg)}
 .nav-group-head .cur{position:absolute;right:27px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--primary);opacity:0;transition:opacity var(--t-fast)}
 .nav-group.has-active .cur{opacity:1}
+.nav-group-head .batch-chip{margin-left:2px;font-family:var(--font-mono);font-size:.6rem;font-weight:700;letter-spacing:.02em;padding:2px 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-3);opacity:.72}
 .nav-group-body{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows var(--t-base) var(--ease),opacity var(--t-base) var(--ease)}
 .nav-group.collapsed .nav-group-body{grid-template-rows:0fr;opacity:0}
 .nav-group-body .group-inner{min-height:0;overflow:hidden}
@@ -366,6 +367,56 @@ svg{display:block}
 .install-card b{color:var(--text-2);font-size:.86rem}
 .install-card p{font-size:.74rem;margin-top:5px;max-width:180px;line-height:1.5}
 
+/* 自研插件默认开启 + 签名体系提示 */
+.plugin-policy{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;margin-bottom:18px;border:1px solid color-mix(in oklch,var(--warning) 24%,var(--border));border-radius:var(--r-md);background:color-mix(in oklch,var(--warning) 6%,var(--surface-1));font-size:.76rem;color:var(--text-2)}
+.plugin-policy svg{width:16px;height:16px;color:var(--warning);flex:none}
+.plugin-policy b{color:var(--text-1)}
+.plugin-policy .policy-tag{font-family:var(--font-mono);font-size:.66rem;padding:2px 8px;border-radius:var(--r-full);background:var(--warning-soft);color:var(--warning);font-weight:600}
+/* 隔离区 */
+.quarantine{margin-top:22px;border:1px solid color-mix(in oklch,var(--danger) 30%,var(--border));border-radius:var(--r-lg);overflow:hidden}
+.quarantine-head{display:flex;align-items:center;gap:10px;padding:14px 18px;background:color-mix(in oklch,var(--danger) 6%,var(--surface-1));border-bottom:1px solid var(--border-soft)}
+.quarantine-head .qi{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--danger-soft);color:var(--danger)}
+.quarantine-head .qi svg{width:16px;height:16px}
+.quarantine-head h3{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:9px}
+.quarantine-head .cnt{font-family:var(--font-mono);font-size:.66rem;padding:2px 8px;border-radius:var(--r-full);background:var(--danger-soft);color:var(--danger)}
+.quarantine-head p{font-size:.72rem;color:var(--text-3);margin-left:auto;text-align:right;line-height:1.4}
+.quarantine-row{display:flex;align-items:center;gap:12px;padding:13px 18px;background:var(--surface-1);border-top:1px solid var(--border-soft)}
+.quarantine-row .qn{font-weight:600;font-size:.82rem;display:flex;align-items:center;gap:8px}
+.quarantine-row .qn .ico{width:30px;height:30px;border-radius:8px;background:var(--surface-3);color:var(--text-3);display:grid;place-items:center}
+.quarantine-row .qn .ico svg{width:15px;height:15px}
+.quarantine-row .reason{font-size:.72rem;color:var(--danger);font-family:var(--font-mono)}
+.quarantine-row .qmeta{font-size:.7rem;color:var(--text-3);margin-left:auto;text-align:right}
+.quarantine-row .btn{margin-left:8px}
+.seal-tag{display:inline-flex;align-items:center;gap:5px;font-size:.66rem;font-weight:600;padding:2px 8px;border-radius:var(--r-full);background:var(--danger-soft);color:var(--danger)}
+.seal-tag svg{width:12px;height:12px}
+
+/* 全量纳入功能：统一轻量模板（批次标签 + KPI + 表格/空状态 + 说明） */
+.batch-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;margin-bottom:18px;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:var(--r-md);background:linear-gradient(100deg,color-mix(in oklch,var(--primary) 6%,var(--surface-1)),var(--surface-1) 60%)}
+.batch-banner .bb-tag{font-family:var(--font-mono);font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:var(--r-full);background:var(--primary);color:#fff;white-space:nowrap}
+.batch-banner .bb-desc{font-size:.76rem;color:var(--text-2);line-height:1.5;flex:1;min-width:200px}
+.batch-banner .bb-state{font-size:.68rem;font-weight:600;padding:3px 9px;border-radius:var(--r-full);white-space:nowrap}
+.batch-banner .bb-state.planned{color:var(--warning);background:var(--warning-soft)}
+.batch-banner .bb-state.beta{color:var(--info);background:color-mix(in oklch,var(--info) 14%,transparent)}
+.batch-banner .bb-state.ready{color:var(--success);background:var(--success-soft)}
+.lite-note{display:flex;align-items:flex-start;gap:10px;padding:12px 15px;margin-bottom:16px;border-radius:var(--r-md);background:var(--surface-2);font-size:.75rem;color:var(--text-3);line-height:1.6}
+.lite-note svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--info)}
+.lite-note b{color:var(--text-2)}
+.lite-note.warn{background:color-mix(in oklch,var(--warning) 7%,var(--surface-2))}
+.lite-note.warn svg{color:var(--warning)}
+.mini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.mini-kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:15px 16px}
+.mini-kpi .l{font-size:.72rem;color:var(--text-3);display:flex;align-items:center;gap:6px}
+.mini-kpi .l svg{width:14px;height:14px;color:var(--text-3)}
+.mini-kpi .v{font-family:var(--font-mono);font-size:1.35rem;font-weight:600;margin-top:8px;line-height:1}
+.mini-kpi .v small{font-size:.72rem;color:var(--text-3);font-weight:400;margin-left:3px}
+.lite-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.lite-empty{display:grid;place-items:center;text-align:center;padding:46px 20px;color:var(--text-3)}
+.lite-empty .ico{width:48px;height:48px;border-radius:13px;background:var(--surface-3);display:grid;place-items:center;margin-bottom:12px;color:var(--text-2)}
+.lite-empty .ico svg{width:24px;height:24px}
+.lite-empty b{color:var(--text-1);font-size:.88rem}
+.lite-empty p{font-size:.76rem;margin-top:6px;max-width:340px;line-height:1.6}
+@media(max-width:1200px){.mini-kpis{grid-template-columns:repeat(2,1fr)}}
+
 /* ---------- iframe micro-app mock ---------- */
 .iframe-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface-1);font-size:.74rem;color:var(--text-3);margin-bottom:16px}
 .iframe-bar svg{width:16px;height:16px;color:var(--info);stroke-width:1.8}
@@ -416,10 +467,33 @@ svg{display:block}
 .perm-mark{width:25px;height:25px;border-radius:50%;display:inline-grid;place-items:center}
 .perm-mark.yes{background:var(--success-soft);color:var(--success)}
 .perm-mark.no{background:var(--surface-3);color:var(--text-disabled)}
+.perm-mark.partial{background:var(--warning-soft);color:var(--warning)}
 .perm-mark svg{width:14px;height:14px;stroke-width:2.6}
 .perm-head{display:inline-flex;align-items:center;gap:6px}
 .matrix-foot{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--border-soft);font-size:.74rem;color:var(--text-3);flex-wrap:wrap}
 .matrix-foot .btn{margin-left:auto}
+
+/* 双轨身份：信任链 + 身份来源标记 */
+.auth-source{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:var(--r-full);font-size:.64rem;font-weight:700;font-family:var(--font-mono);letter-spacing:.02em}
+.auth-source.gateway{color:var(--primary);background:var(--primary-soft)}
+.auth-source.local{color:var(--info);background:color-mix(in oklch,var(--info) 14%,transparent)}
+.identity-chain{display:flex;align-items:stretch;gap:0;margin-bottom:16px;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.identity-chain .id-node{flex:1;display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--surface-1);min-width:0}
+.identity-chain .id-node.primary{background:linear-gradient(100deg,color-mix(in oklch,var(--primary) 7%,var(--surface-1)),var(--surface-1) 70%)}
+.identity-chain .id-node .ava{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(145deg,var(--blue-400),var(--blue-700))}
+.identity-chain .id-node.secondary .ava{background:linear-gradient(145deg,color-mix(in oklch,var(--info) 60%,#fff),var(--info));}
+.identity-chain .id-node .who{min-width:0}
+.identity-chain .id-node .who b{font-size:.86rem;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.identity-chain .id-node .who p{font-size:.72rem;color:var(--text-3);margin-top:3px;font-family:var(--font-mono)}
+.identity-chain .id-node .tagline{margin-left:auto;font-size:.68rem;color:var(--text-3);text-align:right;line-height:1.5;white-space:nowrap}
+.identity-chain .id-divider{width:1px;background:var(--border);flex:none;position:relative}
+.identity-chain .id-divider .x{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;color:var(--warning)}
+.identity-chain .id-divider .x svg{width:12px;height:12px}
+.rule-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;margin-bottom:16px;border:1px solid color-mix(in oklch,var(--info) 24%,var(--border));border-radius:var(--r-md);background:color-mix(in oklch,var(--info) 6%,var(--surface-1));font-size:.74rem;color:var(--text-2)}
+.rule-strip svg{width:15px;height:15px;color:var(--info);flex:none}
+.rule-strip b{color:var(--text-1)}
+.rule-strip .rule-num{font-family:var(--font-mono);font-size:.66rem;padding:1px 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-3)}
+.rule-strip .btn{margin-left:auto}
 .r33{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 
 /* 角色分配选择器 */
@@ -441,6 +515,7 @@ svg{display:block}
 .audit-row{display:grid;grid-template-columns:76px 1fr auto;gap:12px;padding:11px 13px;background:var(--surface-1);font-size:.76rem;align-items:center}
 .audit-row .t{font-family:var(--font-mono);color:var(--text-3);font-size:.7rem}
 .audit-row .a b{font-weight:600}
+.audit-row .a b.conflict{color:var(--warning)}
 .audit-row .a span{color:var(--text-3);margin-left:6px;font-family:var(--font-mono);font-size:.7rem}
 .audit-row .r{font-size:.68rem;font-weight:600;padding:3px 8px;border-radius:var(--r-full);white-space:nowrap}
 .audit-row .r.ok{color:var(--success);background:var(--success-soft)}
@@ -486,6 +561,7 @@ svg{display:block}
 .risk.mid{color:var(--warning);background:var(--warning-soft)}
 .risk.high{color:var(--danger);background:var(--danger-soft)}
 .confirm-note{font-size:.74rem;color:var(--text-3);background:var(--surface-2);border-radius:var(--r-sm);padding:10px 12px;margin-top:14px;line-height:1.5}
+.confirm-note.danger-note{background:color-mix(in oklch,var(--warning) 7%,var(--surface-2));border-left:3px solid var(--warning)}
 
 /* ---------- Toast ---------- */
 .toast-host{position:fixed;bottom:24px;right:24px;z-index:200;display:grid;gap:10px}
@@ -563,6 +639,18 @@ svg{display:block}
 <symbol id="i-shieldoff" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z"/><path d="m3 3 18 18"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h6"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-usergear" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3a4.5 4.5 0 0 1 3.4 1.6"/><circle cx="18" cy="17" r="2.6"/><path d="M18 13.4v1M18 19.6v1M14.4 17h1M20.6 17h1"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 5.7.4l2.6-2.6a4 4 0 0 0-5.7-5.7L11 6.7"/><path d="M14 11a4 4 0 0 0-5.7-.4L5.7 13.2a4 4 0 0 0 5.7 5.7L13 17.3"/></symbol>
+<symbol id="i-cli" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
 </svg>
 
 <div class="app">
@@ -574,30 +662,52 @@ svg{display:block}
       <button class="collapse-btn" id="collapseBtn" aria-label="收起侧边栏" title="收起 / 展开侧边栏"><svg><use href="#i-chev-left"/></svg></button>
     </div>
     <nav class="nav">
-      <div class="nav-group" data-group="monitor">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">监控</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="b1">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">批次 1 · 核心闭环</span><span class="batch-chip">B1</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item active" data-view="overview" title="资源概览"><svg><use href="#i-grid"/></svg><span class="nav-text">资源概览</span></button>
           <button class="nav-item" data-view="logs" title="日志中心"><svg><use href="#i-terminal"/></svg><span class="nav-text">日志中心</span><span class="nav-badge alert">3</span></button>
-        </div></div>
-      </div>
-      <div class="nav-group" data-group="manage">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">管理</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
-        <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="services" title="服务管理"><svg><use href="#i-server"/></svg><span class="nav-text">服务管理</span></button>
           <button class="nav-item" data-view="plugins" title="插件管理"><svg><use href="#i-puzzle"/></svg><span class="nav-text">插件管理</span><span class="nav-badge">4</span></button>
-        </div></div>
-      </div>
-      <div class="nav-group" data-group="app">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">微应用</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
-        <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="docker" title="Docker 容器"><svg><use href="#i-box"/></svg><span class="nav-text">Docker 容器</span></button>
+          <button class="nav-item" data-view="users" title="用户管理"><svg><use href="#i-users"/></svg><span class="nav-text">用户管理</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="system">
+      <div class="nav-group" data-group="b2">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">批次 2 · 高频运维</span><span class="batch-chip">B2</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="task" title="定时任务"><svg><use href="#i-clock"/></svg><span class="nav-text">定时任务</span></button>
+          <button class="nav-item" data-view="files" title="文件管理"><svg><use href="#i-folder"/></svg><span class="nav-text">文件管理</span></button>
+          <button class="nav-item" data-view="wol" title="WOL 唤醒"><svg><use href="#i-zap"/></svg><span class="nav-text">WOL 唤醒</span></button>
+          <button class="nav-item" data-view="backup" title="备份 / 快照"><svg><use href="#i-archive"/></svg><span class="nav-text">备份 / 快照</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b3">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">批次 3 · 身份与安全</span><span class="batch-chip">B3</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="localauth" title="自有账号"><svg><use href="#i-key"/></svg><span class="nav-text">自有账号</span></button>
+          <button class="nav-item" data-view="fplugin" title="自研插件包"><svg><use href="#i-package"/></svg><span class="nav-text">自研插件包</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b4">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">批次 4 · 平台化</span><span class="batch-chip">B4</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="proxy" title="反向代理 / 证书"><svg><use href="#i-globe"/></svg><span class="nav-text">反向代理 / 证书</span></button>
+          <button class="nav-item" data-view="ssl" title="建站 / SSL"><svg><use href="#i-link"/></svg><span class="nav-text">建站 / SSL</span></button>
+          <button class="nav-item" data-view="hosts" title="多主机"><svg><use href="#i-layers"/></svg><span class="nav-text">多主机</span></button>
+          <button class="nav-item" data-view="billing" title="付费体系"><svg><use href="#i-card"/></svg><span class="nav-text">付费体系</span></button>
+          <button class="nav-item" data-view="linux" title="通用 Linux"><svg><use href="#i-cli"/></svg><span class="nav-text">通用 Linux</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b5">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">批次 5 · 系统运维</span><span class="batch-chip">B5</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="sysaccount" title="fnOS 系统账号"><svg><use href="#i-usergear"/></svg><span class="nav-text">fnOS 系统账号</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="sys">
         <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">系统</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
-          <button class="nav-item" data-view="users" title="用户管理"><svg><use href="#i-users"/></svg><span class="nav-text">用户管理</span></button>
           <button class="nav-item" data-view="settings" title="设置"><svg><use href="#i-settings"/></svg><span class="nav-text">设置</span></button>
         </div></div>
       </div>
@@ -754,10 +864,26 @@ svg{display:block}
       <!-- ===== PLUGINS ===== -->
       <section class="view" id="view-plugins">
         <div class="page-head">
-          <div class="titles"><h1>插件管理</h1><p>微应用按需加装 · 权限边界沿用 fnOS 官方体系</p></div>
+          <div class="titles"><h1>插件管理</h1><p>微应用按需加装 · 自研包默认开启但强制签名 · 未签名进隔离区不可加载</p></div>
           <div class="actions"><button class="btn btn-primary btn-sm" onclick="openCap()"><svg><use href="#i-plus"/></svg>发现插件</button></div>
         </div>
+        <div class="plugin-policy">
+          <svg><use href="#i-alert"/></svg>
+          <b>安全边界</b>
+          <span>自研 <code class="mono">.fplugin</code> 默认开启，但必须带签名；未签名包进隔离区、不落盘、不可加载。</span>
+          <span class="policy-tag">强制签名</span>
+          <span class="policy-tag">能力逐项确认</span>
+          <span class="policy-tag">全量审计</span>
+        </div>
         <div class="plugin-grid" id="pluginGrid"></div>
+        <div class="quarantine">
+          <div class="quarantine-head">
+            <div class="qi"><svg><use href="#i-ban"/></svg></div>
+            <h3>隔离区 <span class="cnt">2 个未签名包</span></h3>
+            <p>校验失败：未签名或不合法 · 不落盘、不可加载 · 每次拦截均写审计</p>
+          </div>
+          <div id="quarantineList"></div>
+        </div>
       </section>
 
       <!-- ===== DOCKER (micro-app) ===== -->
@@ -785,18 +911,37 @@ svg{display:block}
       <!-- ===== USERS & PERMISSIONS ===== -->
       <section class="view" id="view-users">
         <div class="page-head">
-          <div class="titles"><h1>用户管理</h1><p>面板访问者与角色 · 身份来自 fnOS 统一网关，面板不存密码</p></div>
+          <div class="titles"><h1>用户管理</h1><p>双轨身份：fnOS 网关身份优先 · 面板自有账号备用 · 冲突取低权限并审计</p></div>
           <div class="actions"><button class="btn btn-sm" onclick="openAudit()"><svg><use href="#i-file"/></svg>审计日志</button></div>
         </div>
 
-        <!-- 信任链可视化：身份来自 fnOS 网关 -->
-        <div class="identity-bar">
-          <div class="ava">梁</div>
-          <div class="who">
-            <b>梁策 <span class="role-badge admin">管理员</span></b>
-            <p>@liangce · fnOS UID 1000 · Isadmin = true</p>
+        <!-- 双轨信任链可视化 -->
+        <div class="identity-chain">
+          <div class="id-node primary">
+            <div class="ava">梁</div>
+            <div class="who">
+              <b>梁策 <span class="auth-source gateway">gateway</span> <span class="role-badge admin">管理员</span></b>
+              <p>fnOS 网关注入 · UID 1000 · Isadmin = true</p>
+            </div>
+            <div class="tagline">身份源 ① 主<br>面板不存密码</div>
           </div>
-          <span class="trust"><svg><use href="#i-shield"/></svg>身份由 fnOS 网关注入 · 面板不保存密码</span>
+          <div class="id-divider"><span class="x"><svg><use href="#i-swap"/></svg></span></div>
+          <div class="id-node secondary">
+            <div class="ava">梁</div>
+            <div class="who">
+              <b>liangce <span class="auth-source local">local</span></b>
+              <p>面板自有账号 · PBKDF2 · 仅非网关入口</p>
+            </div>
+            <div class="tagline">身份源 ② 备<br>通用 Linux / 直连</div>
+          </div>
+        </div>
+        <div class="rule-strip">
+          <svg><use href="#i-info"/></svg>
+          <b>优先级规则</b>
+          <span><span class="rule-num">1</span>网关身份优先</span>
+          <span><span class="rule-num">2</span>冲突取<span style="color:var(--warning);font-weight:600">较低权限</span></span>
+          <span><span class="rule-num">3</span>写 <code class="mono">auth_conflict</code> 审计</span>
+          <button class="btn btn-sm" onclick="simulateConflict()"><svg><use href="#i-swap"/></svg>模拟双轨冲突</button>
         </div>
 
         <div class="toolbar">
@@ -806,7 +951,7 @@ svg{display:block}
 
         <div class="panel" id="userTablePanel" style="margin-bottom:16px">
           <div style="overflow-x:auto"><table class="table">
-            <thead><tr><th>用户</th><th>面板角色</th><th>状态</th><th>最近活跃</th><th>角色分配人</th><th style="text-align:right">操作</th></tr></thead>
+            <thead><tr><th>用户</th><th>身份源</th><th>面板角色</th><th>状态</th><th>最近活跃</th><th>角色分配人</th><th style="text-align:right">操作</th></tr></thead>
             <tbody id="userBody"></tbody>
           </table></div>
         </div>
@@ -814,15 +959,15 @@ svg{display:block}
         <div class="panel" id="matrixPanel">
           <div class="panel-head">
             <h2>角色权限矩阵</h2>
-            <div class="right"><span style="font-size:.72rem;color:var(--text-3);font-family:var(--font-mono)">3 角色 × 9 权限点 = 27 格</span></div>
+            <div class="right"><span style="font-size:.72rem;color:var(--text-3);font-family:var(--font-mono)">3 角色 × 11 权限点 = 33 格</span></div>
           </div>
           <div class="perm-intro">
             <svg><use href="#i-info"/></svg>
-            <span><b>按此表逐格验收：</b>每次请求按角色校验；越权返回 403 并写入 <code class="mono">access_denied</code> 审计。前端不隐藏入口，点击后明确提示"当前角色无此权限"。</span>
+            <span><b>按此表逐格验收：</b>每次请求按角色校验；越权返回 403 并写入 <code class="mono">access_denied</code> 审计。<b>文件管理对只读为「可浏览不可写」</b>——第三种状态，用琥珀色标记。前端不隐藏入口，点击后明确提示。</span>
           </div>
           <div style="overflow-x:auto"><table class="table perm-table" id="permTable"></table></div>
           <div class="matrix-foot">
-            <span><span class="perm-mark yes" style="width:18px;height:18px"><svg><use href="#i-check"/></svg></span> 允许　<span class="perm-mark no" style="width:18px;height:18px"><svg><use href="#i-x"/></svg></span> 拒绝</span>
+            <span><span class="perm-mark yes" style="width:18px;height:18px"><svg><use href="#i-check"/></svg></span> 允许　<span class="perm-mark partial" style="width:18px;height:18px"><svg><use href="#i-eye"/></svg></span> 受限　<span class="perm-mark no" style="width:18px;height:18px"><svg><use href="#i-x"/></svg></span> 拒绝</span>
             <span>角色变更 5 秒内原会话失效 · 最后一个管理员不可降级或停用</span>
             <button class="btn btn-sm" onclick="simulateDenied()"><svg><use href="#i-shieldoff"/></svg>模拟越权请求</button>
           </div>
@@ -856,6 +1001,9 @@ svg{display:block}
         </div>
       </section>
 
+      <!-- ===== LITE FEATURE VIEW (data-driven) ===== -->
+      <section class="view" id="view-lite"></section>
+
     </main>
   </div>
 </div>
@@ -886,6 +1034,7 @@ svg{display:block}
         <div class="cap-item"><div class="ci"><svg><use href="#i-file"/></svg></div><div><b>path:/var/lib/docker</b><p>访问 Docker 数据目录（只读）</p></div><span class="risk high">高风险</span></div>
       </div>
       <div class="confirm-note">来源：<b style="color:var(--success)">官方签名已验证</b> · 微应用运行在独立包用户下。所有写操作将写入审计日志。</div>
+      <div class="confirm-note danger-note" style="margin-top:10px">风险须知：标准库无进程级沙箱。自研包在当前用户权限下拥有<b style="color:var(--warning)">本机代码执行能力</b>——我们靠「OS 用户隔离 + 强制签名 + 你的知情同意 + 全量审计」降低风险，<b>不宣称安全沙箱</b>。</div>
       <div class="progress-line"><i id="installProgress"></i></div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeModal('capModal')">取消</button><button class="btn btn-primary" id="capOk">确认并安装</button></div>
@@ -912,9 +1061,9 @@ svg{display:block}
   <div class="modal wide" role="dialog" aria-modal="true">
     <div class="modal-head">
       <div class="modal-ico info"><svg><use href="#i-file"/></svg></div>
-      <div><h2>审计日志</h2><p>记录操作者 / 动作 / 对象 / 结果 / 时间 · 保留 90 天 · 仅管理员可见</p></div>
+      <div><h2>审计日志</h2><p>记录操作者 / 动作 / 对象 / 结果 / 时间 · 用户与系统账号类保留 180 天，其余 90 天 · 仅管理员可见</p></div>
     </div>
-    <div class="modal-body"><div class="audit-list" id="auditList"></div></div>
+    <div class="modal-body"><div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-3);margin-bottom:8px"><span>auth_source 标记来源：gateway / local</span><span id="auditCount">共 7 条记录</span></div><div class="audit-list" id="auditList"></div></div>
     <div class="modal-foot"><button class="btn" onclick="closeModal('auditModal')">关闭</button></div>
   </div>
 </div>
@@ -926,18 +1075,211 @@ svg{display:block}
 const ico = id => `<svg><use href="#i-${id}"/></svg>`;
 
 /* ============ Navigation ============ */
-const viewNames={overview:'资源概览',services:'服务管理',logs:'日志中心',plugins:'插件管理',docker:'Docker 容器',users:'用户管理',settings:'设置'};
+const viewNames={
+  overview:'资源概览',services:'服务管理',logs:'日志中心',plugins:'插件管理',docker:'Docker 容器',users:'用户管理',settings:'设置',
+  task:'定时任务',files:'文件管理',wol:'WOL 唤醒',backup:'备份 / 快照',localauth:'自有账号',fplugin:'自研插件包',
+  proxy:'反向代理 / 证书',ssl:'建站 / SSL',hosts:'多主机',billing:'付费体系',linux:'通用 Linux',sysaccount:'fnOS 系统账号'
+};
 document.querySelectorAll('.nav-item').forEach(btn=>btn.addEventListener('click',()=>{
   const v=btn.dataset.view;
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===btn));
-  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
-  document.getElementById('crumb').textContent=viewNames[v];
+  const isLite=Object.prototype.hasOwnProperty.call(LITE_VIEWS,v);
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===(isLite?'view-lite':'view-'+v)));
+  if(isLite)renderLite(v);
+  document.getElementById('crumb').textContent=viewNames[v]||v;
   document.getElementById('sidebar').classList.remove('open');
   const g=btn.closest('.nav-group');
   if(g&&g.classList.contains('collapsed'))setGroupCollapsed(g,false,true);
   markActiveGroup();
 }));
 document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+
+/* ============ LITE VIEWS：全量纳入功能的统一轻量模板（规划 v0.4） ============
+   数据驱动：批次标签 + KPI + 表格/空状态 + 边界说明。不逐个做深度高保真。 */
+const stOn=(t='启用')=>`<span class="status on"><span class="dot"></span>${t}</span>`;
+const stOff=(t='停用')=>`<span class="status off"><span class="dot"></span>${t}</span>`;
+const miniKpi=(l,v,u,icon)=>`<div class="mini-kpi"><div class="l">${icon?ico(icon):''}${l}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div></div>`;
+const LITE_VIEWS={
+  task:{
+    batch:'B2',batchLabel:'批次 2 · 高频运维',state:'ready',stateTxt:'已上线',icon:'clock',
+    title:'定时任务',sub:'可视化 cron 配置 · 失败告警与执行历史',
+    banner:'标准库实现调度：线程轮询 + SQLite 持久化。白名单命令参数，禁止 shell=True。',
+    note:{t:'任务执行记录保留 30 天；失败任务默认告警并保留退出码。'},
+    kpis:[['启用任务','8','个','clock'],['今日执行','23','次','refresh'],['成功','22','次','check'],['失败','1','次','alert']],
+    tabs:[{name:'全部任务',cols:['任务','计划','上次执行','下次','状态','操作'],rows:[
+      ['<b>清理临时文件</b>','0 3 * * *','03:00 成功','明日 03:00',stOn(),'—'],
+      ['<b>索引媒体库</b>','*/30 * * * *','02:58 成功','30 分钟后',stOn(),'—'],
+      ['<b>同步备份</b>','0 2 * * 0','周日 02:14 失败','周日 02:00',`<span class="status off"><span class="dot"></span>告警</span>`,'—'],
+      ['<b>证书续期检查</b>','0 4 1 * *','01 日 04:00','下月 01 日',stOff('暂停'),'—'],
+    ]}],
+    action:{label:'新建任务',fn:"toast('新建定时任务向导（原型演示）','info')"}
+  },
+  files:{
+    batch:'B2',batchLabel:'批次 2 · 高频运维',state:'ready',stateTxt:'已上线',icon:'folder',
+    title:'文件管理',sub:'浏览 / 上传下载 · 路径规范化 + 拒绝 .. + 权限校验',
+    banner:'os.scandir + 流式读写，分块传输。路径穿越测试 100% 拒绝，大文件超时可续传。',
+    note:{t:'所有路径先规范化再校验；任何包含 <b>..</b> 越界的请求被拒并写审计。'},
+    kpis:[['当前目录','/volume1','','folder'],['文件数','1,024','个','file'],['占用','86.4','GB','disk'],['今日传输','2.3','GB','network']],
+    tabs:[{name:'/volume1/共享',cols:['名称','类型','大小','修改时间','操作'],rows:[
+      ['<b>📁 影音</b>','目录','—','今天 01:20','—'],
+      ['<b>📁 文档</b>','目录','—','昨天 18:04','—'],
+      ['<b>📁 备份</b>','目录','—','12-05','—'],
+      ['<b>project-plan.pdf</b>','PDF','2.4 MB','今天 09:12','—'],
+      ['<b>photo-2026.zip</b>','压缩包','1.8 GB','昨天 22:30','—'],
+    ]}],
+    action:{label:'上传文件',fn:"toast('上传对话框（原型演示）','info')"}
+  },
+  wol:{
+    batch:'B2',batchLabel:'批次 2 · 高频运维',state:'ready',stateTxt:'已上线',icon:'zap',
+    title:'WOL 网络唤醒',sub:'魔术包远程唤醒 · 可配合智能插座联动',
+    banner:'标准库 UDP 广播魔术包；设备上下线状态由定时探测更新。',
+    note:{t:'唤醒前若设备断电，需先通过博联智能插座上电，间隔 10 秒再发魔术包。',warn:true},
+    kpis:[['已配置设备','4','台','network'],['在线','2','台','check'],['离线','2','台','zap'],['今日唤醒','3','次','refresh']],
+    tabs:[{name:'设备列表',cols:['设备','MAC 地址','IP','状态','操作'],rows:[
+      ['<b>客厅 NAS</b>','AA:BB:CC:11:22:33','192.168.31.10',stOn('在线'),'—'],
+      ['<b>工作室台式机</b>','AA:BB:CC:44:55:66','192.168.31.21',stOn('在线'),'—'],
+      ['<b>下载机</b>','AA:BB:CC:77:88:99','192.168.31.30',stOff('离线'),'—'],
+      ['<b>测试 ARM 板</b>','AA:BB:CC:9A:9B:9C','192.168.31.42',stOff('离线'),'—'],
+    ]}],
+    action:{label:'添加设备',fn:"toast('添加唤醒设备（原型演示）','info')"}
+  },
+  backup:{
+    batch:'B2',batchLabel:'批次 2 · 高频运维',state:'beta',stateTxt:'灰度中',icon:'archive',
+    title:'备份 / 快照',sub:'rsync / tar / btrfs · 白名单命令 + 参数转义',
+    banner:'备份任务成功率目标 ≥95%；退出码非 0 保留日志并告警，禁止 shell=True。',
+    note:{t:'快照依赖 btrfs；非 btrfs 卷仅支持文件级备份。'},
+    kpis:[['备份任务','3','个','archive'],['上次成功','02:00','','check'],['本周成功率','96','%','chart'],['占用','212','GB','disk']],
+    tabs:[
+      {name:'任务列表',cols:['任务','源 → 目标','策略','上次结果','状态'],rows:[
+        ['<b>影音每日备份</b>','/volume1/影音 → /usb/backup','每日 02:00','成功 · 42 GB',stOn()],
+        ['<b>配置快照</b>','/etc → /volume1/snap','每周日','成功 · 180 MB',stOn()],
+        ['<b>异地同步</b>','/volume1 → 远程 NAS','每日 03:30','失败 · 连接超时',`<span class="status off"><span class="dot"></span>告警</span>`],
+      ]},
+      {name:'历史记录',empty:{title:'暂无历史记录',desc:'任务执行后将在此显示每次备份的结果、耗时与日志。'}}
+    ],
+    action:{label:'新建备份',fn:"toast('新建备份任务向导（原型演示）','info')"}
+  },
+  localauth:{
+    batch:'B3',batchLabel:'批次 3 · 身份与安全',state:'beta',stateTxt:'灰度中',icon:'key',
+    title:'自有账号',sub:'面板第二身份源 · 供通用 Linux / 多主机直连场景使用',
+    banner:'PBKDF2 加盐哈希，密码明文零落库。同一 fnos_userid 与网关身份并存时，网关优先、冲突取低权限。',
+    note:{t:'自有账号只能用于非网关入口；来自 fnOS 统一网关的请求一律以 X-Trim-Userid 为准。',warn:true},
+    kpis:[['本地账号','2','个','key'],['今日登录','7','次','users'],['冲突拦截','1','次','swap'],['密码明文落库','0','','shield']],
+    tabs:[{name:'账号列表',cols:['账号','来源','角色','状态','最近登录'],rows:[
+      ['<b>liangce</b>','gateway + local','admin',stOn(),'刚刚'],
+      ['<b>ops-desk</b>','local','operator',stOn(),'28 分钟前'],
+    ]}],
+    action:{label:'创建账号',fn:"toast('创建面板自有账号（原型演示）','info')"}
+  },
+  fplugin:{
+    batch:'B3',batchLabel:'批次 3 · 身份与安全',state:'ready',stateTxt:'已上线',icon:'package',
+    title:'自研插件包',sub:'.fplugin 默认开启 · 强制签名 + 能力确认 + 全量审计',
+    banner:'zip + manifest + Python 入口，subprocess 拉起，Unix socket + JSON 通信。未签名包进隔离区不可加载。',
+    note:{t:'标准库无进程级沙箱：插件在当前用户权限下拥有本机代码执行能力，靠 OS 用户隔离 + 签名 + 知情同意 + 审计降低风险，不宣称安全沙箱。',warn:true},
+    kpis:[['已启用','2','个','check'],['隔离区','2','个','ban'],['签名校验','100','%','shield'],['加载审计','全量','','file']],
+    tabs:[{name:'已安装包',cols:['包','版本','签名','能力','状态'],rows:[
+      ['<b>smart-scheduler</b>','v1.2.0','<span style="color:var(--success)">已验证</span>','task.schedule',stOn()],
+      ['<b>disk-insight</b>','v0.8.4','<span style="color:var(--success)">已验证</span>','metrics.read',stOn()],
+    ]}],
+    action:{label:'导入 .fplugin',fn:"toast('选择本地 .fplugin 包（原型演示）','info')"}
+  },
+  proxy:{
+    batch:'B4',batchLabel:'批次 4 · 平台化',state:'beta',stateTxt:'灰度中',icon:'globe',
+    title:'反向代理 / 证书',sub:'单 Host 场景 · 标准库 ssl + 手工 HTTP 转发',
+    banner:'仅支持单 Host；证书续期调外部 certbot，续期失败告警并保留旧证书。',
+    note:{t:'受标准库能力限制，本期仅覆盖单 Host 场景；复杂路由规则不在范围内。'},
+    kpis:[['站点配置','2','个','globe'],['证书有效','2','张','shield'],['即将到期','1','张','clock'],['续期失败','0','次','alert']],
+    tabs:[{name:'站点配置',cols:['域名','后端','证书','状态'],rows:[
+      ['<b>nas.example.com</b>','127.0.0.1:5080','有效 · 剩 62 天',stOn('运行中')],
+      ['<b>blog.example.com</b>','127.0.0.1:8082','有效 · 剩 19 天',stOn('运行中')],
+    ]}],
+    action:{label:'添加站点',fn:"toast('添加反向代理站点（原型演示）','info')"}
+  },
+  ssl:{
+    batch:'B4',batchLabel:'批次 4 · 平台化',state:'planned',stateTxt:'规划中',icon:'link',
+    title:'建站 / SSL 托管',sub:'单站点 + 静态托管 · "够用"边界',
+    banner:'站点配置模板 + certbot 适配。与 1Panel 深度差距大，明确只做单站点静态托管。',
+    note:{t:'这是全量纳入中置信度最低的项之一（0 一手用户证据），P0 深访需优先验证真实需求。',warn:true},
+    kpis:[['托管站点','0','个','globe'],['证书','0','张','shield'],['磁盘配额','未分配','','disk'],['状态','待启用','','clock']],
+    tabs:[{name:'站点',empty:{title:'还没有站点配置',desc:'添加站点后可上传静态文件并申请 SSL 证书。当前为规划中功能，等待 P0 深访验证需求。'}}],
+    action:{label:'创建站点',fn:"toast('建站向导（规划中功能，原型演示）','info')"}
+  },
+  hosts:{
+    batch:'B4',batchLabel:'批次 4 · 平台化',state:'beta',stateTxt:'灰度中',icon:'layers',
+    title:'多主机集中管控',sub:'主机注册 + token + 聚合接口 · 每主机独立 token',
+    banner:'host_id 哈希隔离，跨主机权限与数据严格分离。目标 20 台并发采集无丢数据。',
+    note:{t:'token 泄露须立即吊销并轮换；多主机与付费意愿均无一手用户证据，是置信度缺口最大的三项之一。',warn:true},
+    kpis:[['纳管主机','0','台','server'],['在线','0','台','check'],['并发采集','0','台','layers'],['人均主机','—','','chart']],
+    tabs:[{name:'主机列表',empty:{title:'还没有添加主机',desc:'生成 token → 在被管主机注册 → 采集聚合。添加后可跨主机查看资源与服务。'}}],
+    action:{label:'添加主机',fn:"toast('生成注册 token（原型演示）','info')"}
+  },
+  billing:{
+    batch:'B4',batchLabel:'批次 4 · 平台化',state:'planned',stateTxt:'规划中',icon:'card',
+    title:'付费体系',sub:'授权码 + 本地许可校验 · 离线宽限 7 天 · 买断制',
+    banner:'主程序开源免费；付费微应用一次性买断（NAS 用户对订阅敏感），密钥可轮换。',
+    note:{t:'付费意愿置信度极低（0 访谈）。先用假门付费页测点击与意愿，点击 <2% 则批次 4 降级为赞助制。',warn:true},
+    kpis:[['授权状态','未激活','','card'],['离线宽限','7','天','clock'],['付费转化','0','%','chart'],['许可校验','本地','','shield']],
+    tabs:[{name:'授权',empty:{title:'尚未激活，可试用基础功能',desc:'输入授权码完成本地校验后解锁付费微应用。离线状态最多宽限 7 天，超期降级为只读并提示续期。'}}],
+    action:{label:'输入授权码',fn:"toast('授权码激活（规划中功能，原型演示）','info')"}
+  },
+  linux:{
+    batch:'B4',batchLabel:'批次 4 · 平台化',state:'beta',stateTxt:'灰度中',icon:'cli',
+    title:'通用 Linux 兼容',sub:'Debian / Ubuntu 独立安装包 · 附加交付形态',
+    banner:'以 .fpk 之外的安装脚本交付；标准库"够用"边界，无同类标准库产品参照。',
+    note:{t:'该场景没有 fnOS 网关，身份走面板自有账号（local 轨）为主。'},
+    kpis:[['支持发行版','2','','cli'],['架构','x86/ARM','','cpu'],['pip 依赖','0','','shield'],['安装校验','0 ERROR','','check']],
+    tabs:[{name:'环境信息',cols:['项目','取值','状态'],rows:[
+      ['<b>发行版</b>','Debian 12 / Ubuntu 22.04',stOn('支持')],
+      ['<b>架构</b>','x86_64 / ARM64',stOn('支持')],
+      ['<b>身份源</b>','面板自有账号 (local)',stOn('可用')],
+    ]}],
+    action:{label:'查看安装脚本',fn:"toast('通用 Linux 安装脚本（原型演示）','info')"}
+  },
+  sysaccount:{
+    batch:'B5',batchLabel:'批次 5 · 系统运维',state:'planned',stateTxt:'待安全评审',icon:'usergear',
+    title:'fnOS 系统账号管理',sub:'受控提权 + 白名单命令 · 180 天审计',
+    banner:'不把面板跑在 root 下：独立最小化 root 辅助脚本，仅接受 useradd / usermod / passwd / smbpasswd。',
+    note:{t:'高风险模块：非白名单命令 100% 拒绝；发生一起误操作即下线。须完成一轮安全评审后才上线。',warn:true},
+    kpis:[['系统账号','6','个','users'],['白名单命令','4','条','shield'],['审计保留','180','天','clock'],['提权误操作','0','次','check']],
+    tabs:[{name:'系统账号',cols:['账号','主组','Samba','状态','操作'],rows:[
+      ['<b>liangce</b>','users','启用',stOn(),'—'],
+      ['<b>media</b>','media','启用',stOn(),'—'],
+      ['<b>guest</b>','guest','停用',stOff(),'—'],
+    ]}],
+    action:{label:'新建系统账号',fn:"confirmAction('新建系统账号？','此操作将调用受控提权脚本 useradd，仅白名单命令可执行。','受控提权 · 白名单校验 · 写入 180 天审计',()=>toast('系统账号已创建（原型演示）','success'))"}
+  },
+};
+function renderLite(key,tabIdx){
+  const c=LITE_VIEWS[key];if(!c)return;
+  const host=document.getElementById('view-lite');if(!host)return;
+  tabIdx=tabIdx||0;
+  const tabs=c.tabs||[];
+  const cur=tabs[tabIdx]||tabs[0]||{};
+  const kpiHtml=(c.kpis||[]).map(k=>miniKpi(k[0],k[1],k[2],k[3])).join('');
+  const tabsHtml=tabs.length>1?`<div class="lite-tabs">${tabs.map((t,i)=>`<button class="chip ${i===tabIdx?'active':''}" onclick="renderLite('${key}',${i})">${t.name}</button>`).join('')}</div>`:'';
+  let bodyHtml='';
+  if(cur.empty){
+    bodyHtml=`<div class="lite-empty"><div class="ico">${ico(c.icon)}</div><b>${cur.empty.title}</b><p>${cur.empty.desc}</p></div>`;
+  }else if(cur.rows){
+    bodyHtml=`<div class="panel" style="overflow-x:auto"><table class="table"><thead><tr>${cur.cols.map(col=>`<th>${col}</th>`).join('')}</tr></thead><tbody>${cur.rows.map(r=>`<tr>${r.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  const noteHtml=c.note?`<div class="lite-note ${c.note.warn?'warn':''}">${ico(c.note.warn?'alert':'info')}<span>${c.note.t}</span></div>`:'';
+  const actionHtml=c.action?`<button class="btn btn-primary btn-sm" onclick="${c.action.fn}">${ico('plus')}${c.action.label}</button>`:'';
+  host.innerHTML=`
+    <div class="page-head">
+      <div class="titles"><h1>${c.title}</h1><p>${c.sub}</p></div>
+      <div class="actions">${actionHtml}</div>
+    </div>
+    <div class="batch-banner">
+      <span class="bb-tag">${c.batch}</span>
+      <span class="bb-desc"><b>${c.batchLabel}</b> · ${c.banner}</span>
+      <span class="bb-state ${c.state}">${c.stateTxt}</span>
+    </div>
+    ${noteHtml}
+    <div class="mini-kpis">${kpiHtml}</div>
+    ${tabsHtml}
+    ${bodyHtml}`;
+}
 
 /* ============ Sidebar submenu collapse（二级目录折叠） ============ */
 const GROUP_KEY='fnpanel-groups';
@@ -1042,13 +1384,16 @@ function toggleSwitch(el,onMsg,offMsg){
 /* ============ Users & permissions（规划 §3.6） ============ */
 const ROLE_LABEL={admin:'管理员',operator:'运维员',viewer:'只读'};
 const STATE_LABEL={active:'正常',pending:'待授权',disabled:'已停用',invalid:'已失效'};
+const SRC_LABEL={gateway:'网关',local:'自有'};
+/* auth_source: gateway=fnOS 网关注入 / local=面板自有账号；同一 fnos_userid 两轨并存时网关优先 */
 const panelUsers=[
-  {name:'梁策',handle:'liangce',uid:'1000',role:'admin',status:'active',last:'刚刚',by:'fnOS 管理员自动授予',self:true},
-  {name:'陈默',handle:'chenmo',uid:'1021',role:'operator',status:'active',last:'12 分钟前',by:'梁策 · 2 天前'},
-  {name:'周敏',handle:'zhoumin',uid:'1035',role:'viewer',status:'active',last:'1 小时前',by:'梁策 · 5 天前'},
-  {name:'备用账号',handle:'backup',uid:'1042',role:'viewer',status:'pending',last:'3 小时前',by:'自动落库（首次访问）'},
-  {name:'临时访客',handle:'guest',uid:'1050',role:'viewer',status:'disabled',last:'6 天前',by:'梁策停用 · 6 天前'},
-  {name:'旧 NAS 账号',handle:'olduser',uid:'998',role:'viewer',status:'invalid',last:'9 天前',by:'fnOS 侧已删除'},
+  {name:'梁策',handle:'liangce',uid:'1000',role:'admin',status:'active',src:'gateway',local:true,last:'刚刚',by:'fnOS 管理员自动授予',self:true},
+  {name:'陈默',handle:'chenmo',uid:'1021',role:'operator',status:'active',src:'gateway',local:false,last:'12 分钟前',by:'梁策 · 2 天前'},
+  {name:'周敏',handle:'zhoumin',uid:'1035',role:'viewer',status:'active',src:'gateway',local:true,last:'1 小时前',by:'梁策 · 5 天前'},
+  {name:'运维工位',handle:'ops-desk',uid:'—',role:'operator',status:'active',src:'local',local:true,last:'28 分钟前',by:'梁策 · 4 天前（通用 Linux 直连）'},
+  {name:'备用账号',handle:'backup',uid:'1042',role:'viewer',status:'pending',src:'gateway',local:false,last:'3 小时前',by:'自动落库（首次访问）'},
+  {name:'临时访客',handle:'guest',uid:'—',role:'viewer',status:'disabled',src:'local',local:true,last:'6 天前',by:'梁策停用 · 6 天前'},
+  {name:'旧 NAS 账号',handle:'olduser',uid:'998',role:'viewer',status:'invalid',src:'gateway',local:false,last:'9 天前',by:'fnOS 侧已删除'},
 ];
 let userScope='all';
 function lastAdminCount(){return panelUsers.filter(u=>u.role==='admin'&&u.status!=='invalid').length}
@@ -1057,21 +1402,23 @@ function renderUsers(){
   // 规划 §3.6：用户列表只有自己 → 空状态，引导分享面板地址
   if(userScope==='self'){
     document.getElementById('userCount').textContent='共 1 位访问者（你）';
-    body.innerHTML=`<tr><td colspan="6"><div class="empty-state">
+    body.innerHTML=`<tr><td colspan="7"><div class="empty-state">
       <div class="ico">${ico('users')}</div>
       <b>还没有其他用户</b>
-      <p>把面板地址分享给 fnOS 用户即可。他们首次访问会以「只读」身份落库，再由管理员分配角色。</p>
+      <p>把面板地址分享给 fnOS 用户即可。他们首次访问会以「只读」身份落库，再由管理员分配角色；通用 Linux 场景可创建面板自有账号。</p>
       <button class="btn btn-sm btn-primary" onclick="toast('面板地址已复制（原型演示）','success')">${ico('external')}复制面板地址</button>
     </div></td></tr>`;return;
   }
   const list=panelUsers;
   document.getElementById('userCount').textContent=`共 ${list.length} 位访问者`;
-  if(!list.length){body.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:48px;color:var(--text-3)">暂无访问者</td></tr>`;return}
+  if(!list.length){body.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:48px;color:var(--text-3)">暂无访问者</td></tr>`;return}
   body.innerHTML=list.map(u=>{
     const i=panelUsers.indexOf(u);
     const canOperate=u.status!=='invalid';
+    const srcCell=`<span class="auth-source ${u.src}">${u.src==='gateway'?'① 网关':'② 自有'}</span>${u.local&&u.src==='gateway'?`<span class="auth-source local" style="margin-left:4px" title="两轨并存：网关身份优先">+自有</span>`:''}`;
     return `<tr>
       <td><div class="user-name"><span class="ava">${u.name.slice(0,1)}</span><div>${u.name}${u.self?' <span class="meta-sm">（你）</span>':''}<div class="uid">@${u.handle} · UID ${u.uid}</div></div></div></td>
+      <td>${srcCell}</td>
       <td><span class="role-badge ${u.role}">${ROLE_LABEL[u.role]}</span></td>
       <td><span class="user-state ${u.status}"><span class="dot"></span>${STATE_LABEL[u.status]}</span></td>
       <td class="meta-sm mono">${u.last}</td>
@@ -1083,9 +1430,9 @@ function renderUsers(){
   }).join('');
 }
 const ROLE_INFO={
-  admin:{label:'管理员',desc:'全部 9 项权限，含用户分配、审计、面板设置与第三方插件'},
-  operator:{label:'运维员',desc:'可启停服务、装卸官方插件、查看日志；不可做用户与审计'},
-  viewer:{label:'只读',desc:'仅查看概览、插件状态与日志；任何写操作均被拒绝'},
+  admin:{label:'管理员',desc:'全部 11 项权限，含用户分配、审计、系统账号管理与第三方插件'},
+  operator:{label:'运维员',desc:'可启停服务、装卸官方插件、文件与备份操作；不可做用户、审计与系统账号'},
+  viewer:{label:'只读',desc:'可浏览概览、日志与文件（不可写）；其余写操作均被拒绝'},
 };
 let roleTarget=-1,roleChoice='viewer';
 function openRole(i){
@@ -1127,7 +1474,8 @@ document.getElementById('userScope').addEventListener('click',e=>{
   renderUsers();
 });
 
-/* 9 权限点 × 3 角色：数值顺序 [admin, operator, viewer]，与规划 §3.6 矩阵逐格对应 */
+/* 11 权限点 × 3 角色 = 33 格，数值顺序 [admin, operator, viewer]，与规划 v0.4 §3.6 矩阵逐格对应
+   第三态 'p'(partial)=受限：文件管理/备份对只读为"可浏览不可写" */
 const PERMISSIONS=[
   ['查看资源概览 / 插件状态','只读访问，不含任何写操作',1,1,1],
   ['查看日志','检索系统与服务日志',1,1,1],
@@ -1136,16 +1484,23 @@ const PERMISSIONS=[
   ['安装 / 卸载官方插件','经能力确认后装卸官方 .fpk',1,1,0],
   ['安装第三方 / 开启自研插件包','未验证来源与本机代码执行',1,0,0],
   ['用户角色分配与停用','管理面板访问者权限',1,0,0],
-  ['查看审计日志','访问 90 天操作记录',1,0,0],
+  ['查看审计日志','用户/系统账号类保留 180 天，其余 90 天',1,0,0],
   ['面板设置','埋点开关、告警阈值等',1,0,0],
+  ['文件管理 / 备份操作','浏览、上传下载、备份快照',1,1,'p'],
+  ['系统账号管理','受控提权 + 白名单命令 + 180 天审计',1,0,0],
 ];
+function markPerm(v){
+  if(v===1)return `<span class="perm-mark yes" title="允许">${ico('check')}</span>`;
+  if(v==='p')return `<span class="perm-mark partial" title="受限：可浏览不可写">${ico('eye')}</span>`;
+  return `<span class="perm-mark no" title="拒绝">${ico('x')}</span>`;
+}
 function renderPermMatrix(){
-  const mark=v=>v?`<span class="perm-mark yes">${ico('check')}</span>`:`<span class="perm-mark no">${ico('x')}</span>`;
   document.getElementById('permTable').innerHTML=`
     <thead><tr><th>权限点</th><th><span class="perm-head"><span class="role-badge admin">管理员</span></span></th><th><span class="perm-head"><span class="role-badge operator">运维员</span></span></th><th><span class="perm-head"><span class="role-badge viewer">只读</span></span></th></tr></thead>
-    <tbody>${PERMISSIONS.map(p=>`<tr><td><div class="perm-name">${p[0]}</div><div class="perm-desc">${p[1]}</div></td><td>${mark(p[2])}</td><td>${mark(p[3])}</td><td>${mark(p[4])}</td></tr>`).join('')}</tbody>`;
+    <tbody>${PERMISSIONS.map(p=>`<tr><td><div class="perm-name">${p[0]}</div><div class="perm-desc">${p[1]}</div></td><td>${markPerm(p[2])}</td><td>${markPerm(p[3])}</td><td>${markPerm(p[4])}</td></tr>`).join('')}</tbody>`;
 }
 const auditSeed=[
+  ['03:22:51','auth_conflict','周敏 · gateway=viewer / local=operator → 应用 viewer','成功'],
   ['03:18:42','role_assigned','梁策 → 陈默 · viewer→operator','成功'],
   ['03:12:07','service.control','梁策 · stop ssh.service','成功'],
   ['03:06:19','access_denied','周敏 · panel_settings','拒绝'],
@@ -1154,10 +1509,18 @@ const auditSeed=[
   ['02:20:55','user_deactivated','梁策 · guest@UID1050','成功'],
 ];
 function openAudit(){
-  document.getElementById('auditList').innerHTML=auditSeed.map(a=>`<div class="audit-row"><span class="t">${a[0]}</span><span class="a"><b>${a[1]}</b><span>${a[2]}</span></span><span class="r ${a[3]==='成功'?'ok':'denied'}">${a[3]}</span></div>`).join('');
+  document.getElementById('auditList').innerHTML=auditSeed.map(a=>`<div class="audit-row"><span class="t">${a[0]}</span><span class="a"><b class="${a[1]==='auth_conflict'?'conflict':''}">${a[1]}</b><span>${a[2]}</span></span><span class="r ${a[3]==='成功'?'ok':'denied'}">${a[3]}</span></div>`).join('');
+  document.getElementById('auditCount').textContent=`共 ${auditSeed.length} 条记录`;
   document.getElementById('auditModal').classList.add('show');
 }
 function simulateDenied(){toast('403 · 当前角色无此权限，已写入 access_denied 审计','error')}
+/* 双轨身份冲突：网关 viewer + 自有 operator → 取较低权限 viewer，写 auth_conflict */
+function simulateConflict(){
+  const now=new Date().toTimeString().slice(0,8);
+  auditSeed.unshift([now,'auth_conflict','周敏 · gateway=viewer / local=operator → 应用 viewer（较低权限）','成功']);
+  document.getElementById('auditCount').textContent=`共 ${auditSeed.length} 条记录`;
+  toast('检测到双轨身份冲突：网关 viewer / 自有 operator → 已应用较低权限 viewer，写入 auth_conflict','error');
+}
 
 /* ============ Services ============ */
 const services=[
@@ -1254,8 +1617,24 @@ function renderPlugins(){
     </div>`;
   }).join('')+`<div class="plugin-card install-card"><div class="plus">${ico('plus')}</div><b>发现更多微应用</b><p>从飞牛应用中心加装，权限逐项确认</p></div>`;
 }
+/* 隔离区：未签名 .fplugin 包，校验失败不落盘、不可加载 */
+const quarantine=[
+  {name:'smart-home-bridge.fplugin',reason:'SIGNATURE_MISSING',from:'第三方目录导入',size:'1.8 MB'},
+  {name:'cpu-booster.fplugin',reason:'SIGNATURE_INVALID',from:'本地上传',size:'420 KB'},
+];
+function renderQuarantine(){
+  const el=document.getElementById('quarantineList');if(!el)return;
+  el.innerHTML=quarantine.map(q=>`<div class="quarantine-row">
+    <div class="qn"><span class="ico">${ico('package')}</span>${q.name}</div>
+    <span class="reason">${q.reason}</span>
+    <span class="seal-tag">${ico('ban')}不可加载</span>
+    <span class="qmeta">${q.from} · ${q.size}<br>已写 plugin_quarantined 审计</span>
+  </div>`).join('');
+}
 function pluginToggle(i){
-  const p=plugins[i];p.on=!p.on;renderPlugins();
+  const p=plugins[i];
+  if(p.source==='unverified'&&!p.on){toast('未验证来源的包需先通过签名校验才能启用','error');return}
+  p.on=!p.on;renderPlugins();
   toast(`${p.name} 已${p.on?'启用':'停用'}`,'success');
 }
 
@@ -1351,7 +1730,7 @@ function drawMainChart(){
 }
 
 /* ============ Init ============ */
-renderServices();renderLogs();renderPlugins();renderContainers();renderUsers();renderPermMatrix();
+renderServices();renderLogs();renderPlugins();renderQuarantine();renderContainers();renderUsers();renderPermMatrix();
 drawMainChart();
 for(let i=0;i<24;i++)tick();
 setInterval(tick,1600);

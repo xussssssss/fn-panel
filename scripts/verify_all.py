@@ -43,7 +43,10 @@ def wait_http(url: str, timeout: float = 10.0) -> bool:
 
 def kill_port(port: int) -> None:
     try:
-        out = subprocess.run(["netstat", "-ano"], capture_output=True, text=True, shell=False).stdout
+        out = subprocess.run(
+            ["netstat", "-ano"], capture_output=True, text=True,
+            encoding="utf-8", errors="replace", shell=False,
+        ).stdout
         pids = {line.split()[-1] for line in out.splitlines() if f":{port}" in line and "LISTENING" in line}
         for pid in pids:
             subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True, shell=False)
@@ -99,7 +102,7 @@ def main() -> int:
                 results.append(("服务启动", False))
             else:
                 results.append(("服务启动", True))
-                results.append(("UI 回归 (20 项)", run("UI 回归", ["node", "scripts/verify_ui.mjs"])))
+                results.append(("UI 回归 (33 项)", run("UI 回归", ["node", "scripts/verify_ui.mjs"])))
                 results.append(("微应用回归 (6 项)", run("微应用回归", ["node", "scripts/verify_microapp.mjs"])))
                 results.append(("P2 微应用回归 (15 项)", run("P2 微应用回归", ["node", "scripts/verify_p2.mjs"])))
                 results.append(("网关模式回归 (9 项)", run("网关模式回归", ["node", "scripts/verify_gateway.mjs"])))

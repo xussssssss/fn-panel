@@ -4,7 +4,7 @@ import { state, setTheme, toggleSidebar, toggleGroup, applyGroups } from './stor
 import { ico, toast, openModal, closeModal, initConfirm, confirmAction } from './ui.js';
 import {
   renderOverview, renderServices, renderLogs, renderPlugins, renderUsers,
-  renderMatrix, renderAudit, loadServices, loadPlugins, loadUsers,
+  renderMatrix, renderAudit, renderLite, isLiteView, loadServices, loadPlugins, loadUsers,
 } from './views.js';
 
 const $ = id => document.getElementById(id);
@@ -13,6 +13,9 @@ const VIEW_NAMES = {
   overview: '资源概览', services: '服务管理', logs: '日志中心', plugins: '插件管理',
   docker: 'Docker 容器', cron: '定时任务', wol: 'WOL 唤醒', network: '网络信息',
   users: '用户管理', settings: '设置',
+  files: '文件管理', backup: '备份 / 快照', localauth: '自有账号', fplugin: '自研插件包',
+  proxy: '反向代理 / 证书', ssl: '建站 / SSL', hosts: '多主机', billing: '付费体系',
+  linux: '通用 Linux', sysaccount: 'fnOS 系统账号',
 };
 
 async function loadLogs() {
@@ -52,7 +55,8 @@ async function loadAll() {
 
 function switchView(name) {
   state.view = name;
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+  const lite = isLiteView(name);
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === (lite ? 'view-lite' : `view-${name}`)));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
   if ($('crumb')) $('crumb').textContent = VIEW_NAMES[name] || name;
   document.querySelectorAll('.nav-group').forEach(g => {
@@ -71,7 +75,8 @@ function switchView(name) {
     logs: loadLogs, users: loadUsers, plugins: loadPlugins, services: loadServices,
     overview: async () => { try { renderOverview(await api.metrics()); } catch { /* 已有数据 */ } },
   };
-  if (loaders[name]) loaders[name]();
+  if (lite) renderLite(name);
+  else if (loaders[name]) loaders[name]();
 }
 
 function bindEvents() {
@@ -93,7 +98,15 @@ function bindEvents() {
   window.simulateDenied = async () => {
     try { await api.simulateDenied(); } catch (e) { toast(e.message, 'error'); }
   };
+  window.simulateConflict = async () => {
+    try {
+      const r = await api.simulateConflict();
+      toast(`双轨身份冲突：gateway=${r.gateway_role} / local=${r.local_role} → 应用较低权限 ${r.applied_role}，已写 auth_conflict`, 'error');
+      await loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  };
   window.openCap = () => openCapModal();
+  window.addEventListener('fnpanel:navigate', e => switchView(e.detail));
 
   $('svcSearch')?.addEventListener('input', () => renderServices(state.data.services));
   $('svcFilter')?.addEventListener('click', e => {

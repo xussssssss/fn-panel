@@ -505,6 +505,62 @@ svg{display:block}
 .progress-line{height:3px;background:var(--surface-3);border-radius:2px;overflow:hidden;margin-top:14px}
 .progress-line i{display:block;height:100%;background:var(--primary);width:0;transition:width 2.2s var(--ease-io)}
 
+/* ---------- v1.2 新增：批次徽章 / 双轨身份 / 隔离区 / 轻量页 ---------- */
+.batch-chip{font-family:var(--font-mono);font-size:.6rem;padding:2px 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-3);letter-spacing:0}
+.perm-mark.partial{background:var(--warning-soft);color:var(--warning)}
+.identity-chain{display:flex;align-items:stretch;gap:12px;padding:16px 18px;margin-bottom:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-1)}
+.id-node{flex:1;min-width:0;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface-2)}
+.id-node.primary{background:linear-gradient(100deg,var(--primary-soft),var(--surface-2));border-color:color-mix(in oklch,var(--primary) 24%,transparent)}
+.id-node .lbl{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--text-3);margin-bottom:7px}
+.id-node b{font-size:.86rem;display:block}
+.id-node p{font-family:var(--font-mono);font-size:.7rem;color:var(--text-3);margin-top:4px;word-break:break-all}
+.id-swap{display:grid;place-items:center;color:var(--text-3);flex:none}
+.id-swap svg{width:18px;height:18px}
+.auth-source{font-family:var(--font-mono);font-size:.62rem;padding:2px 6px;border-radius:var(--r-full);background:color-mix(in oklch,var(--info) 14%,transparent);color:var(--info);white-space:nowrap}
+.auth-source.gateway{background:var(--primary-soft);color:var(--primary)}
+.id-rules{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:.72rem;color:var(--text-3)}
+.id-rules span{display:inline-flex;align-items:center;gap:6px}
+.rule-num{width:17px;height:17px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-family:var(--font-mono);font-size:.62rem;font-weight:700}
+.security-banner{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:18px;border-radius:var(--r-md);background:var(--primary-soft);border:1px solid color-mix(in oklch,var(--primary) 22%,transparent);font-size:.76rem;color:var(--text-2);line-height:1.5}
+.security-banner svg{width:18px;height:18px;color:var(--primary);flex:none}
+.security-banner code,.lite-note code{font-family:var(--font-mono);background:var(--surface-3);padding:1px 5px;border-radius:4px}
+.risk-note{display:flex;gap:10px;padding:12px 16px;margin:14px 0;border-radius:var(--r-md);background:var(--warning-soft);border:1px solid color-mix(in oklch,var(--warning) 24%,transparent);font-size:.75rem;line-height:1.6;color:var(--text-2)}
+.risk-note svg{width:17px;height:17px;color:var(--warning);flex:none;margin-top:2px}
+.quarantine{margin-top:22px;border:1px solid color-mix(in oklch,var(--danger) 30%,var(--border));border-radius:var(--r-lg);overflow:hidden}
+.quarantine-head{display:flex;align-items:center;gap:10px;padding:14px 18px;background:color-mix(in oklch,var(--danger) 6%,var(--surface-1));border-bottom:1px solid var(--border-soft)}
+.quarantine-head .qi{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--danger-soft);color:var(--danger)}
+.quarantine-head .qi svg{width:16px;height:16px}
+.quarantine-head h3{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:9px}
+.quarantine-head .cnt{font-family:var(--font-mono);font-size:.66rem;padding:2px 8px;border-radius:var(--r-full);background:var(--danger-soft);color:var(--danger)}
+.quarantine-head p{font-size:.72rem;color:var(--text-3);margin-left:auto;text-align:right}
+.quarantine-row{display:flex;align-items:center;gap:12px;padding:13px 18px;background:var(--surface-1);border-top:1px solid var(--border-soft);font-size:.78rem}
+.quarantine-row .qn{font-weight:600;display:flex;align-items:center;gap:8px}
+.quarantine-row .reason{font-size:.72rem;color:var(--danger);font-family:var(--font-mono)}
+.quarantine-row .qmeta{font-size:.7rem;color:var(--text-3);margin-left:auto;text-align:right}
+.seal{font-size:.64rem;padding:2px 7px;border-radius:var(--r-full);background:var(--danger-soft);color:var(--danger);font-weight:700}
+.lite-batch{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:.68rem;padding:4px 9px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-2)}
+.state-badge{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;padding:4px 10px;border-radius:var(--r-full);font-weight:600}
+.state-badge.ready{color:var(--success);background:var(--success-soft)}
+.state-badge.beta{color:var(--warning);background:var(--warning-soft)}
+.state-badge.planned{color:var(--text-3);background:var(--surface-3)}
+.lite-note{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-bottom:16px;border-radius:var(--r-md);background:var(--primary-soft);font-size:.75rem;line-height:1.55;color:var(--text-2)}
+.lite-note.warn{background:var(--warning-soft)}
+.lite-note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--primary)}
+.lite-note.warn svg{color:var(--warning)}
+.mini-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.mini-kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:13px 15px}
+.mini-kpi .l{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--text-3)}
+.mini-kpi .l svg{width:14px;height:14px}
+.mini-kpi .v{font-family:var(--font-display);font-size:1.35rem;font-weight:700;margin-top:8px;letter-spacing:-.02em}
+.mini-kpi .v small{font-size:.72rem;color:var(--text-3);margin-left:3px;font-weight:500}
+.lite-tabs{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.lite-empty{display:grid;place-items:center;text-align:center;padding:56px 24px;color:var(--text-3)}
+.lite-empty .ico{width:50px;height:50px;border-radius:14px;background:var(--surface-3);display:grid;place-items:center;margin-bottom:13px}
+.lite-empty .ico svg{width:24px;height:24px}
+.lite-empty b{color:var(--text-1);font-size:.9rem}
+.lite-empty p{font-size:.77rem;margin-top:6px;max-width:380px;line-height:1.6}
+@media(max-width:1200px){.mini-kpi-grid{grid-template-columns:repeat(2,1fr)}.identity-chain{flex-direction:column}.id-swap{transform:rotate(90deg)}}
+
 /* ---------- Responsive ---------- */
 @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.plugin-grid{grid-template-columns:repeat(2,1fr)}.grid-main{grid-template-columns:1fr}}
 @media(max-width:860px){
@@ -564,6 +620,17 @@ svg{display:block}
 <symbol id="i-shieldoff" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z"/><path d="m3 3 18 18"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
 <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2A5 5 0 0 0 12.5 4l-1 1M14 11a5 5 0 0 0-7.5-.5l-2 2A5 5 0 0 0 11.5 20l1-1"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+<symbol id="i-cli" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+<symbol id="i-usergear" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3M17 14l1-1 2 1v2l-2 1-1-1M18 12l-1 2h2l-1-2M18 19l-1 2h2l-1-2M15 16l-2 1v2l2 1M21 16l2 1v2l-2 1"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
 </svg>
 
 <!-- ===== SVG icon sprite ===== -->
@@ -578,33 +645,53 @@ svg{display:block}
       <button class="collapse-btn" id="collapseBtn" aria-label="收起侧边栏" title="收起 / 展开侧边栏"><svg><use href="#i-chev-left"/></svg></button>
     </div>
     <nav class="nav">
-      <div class="nav-group" data-group="monitor">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">监控</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="b1">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B1 核心闭环</span><span class="batch-chip">B1</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item active" data-view="overview" title="资源概览"><svg><use href="#i-grid"/></svg><span class="nav-text">资源概览</span></button>
           <button class="nav-item" data-view="logs" title="日志中心"><svg><use href="#i-terminal"/></svg><span class="nav-text">日志中心</span><span class="nav-badge alert">3</span></button>
-        </div></div>
-      </div>
-      <div class="nav-group" data-group="manage">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">管理</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
-        <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="services" title="服务管理"><svg><use href="#i-server"/></svg><span class="nav-text">服务管理</span></button>
           <button class="nav-item" data-view="plugins" title="插件管理"><svg><use href="#i-puzzle"/></svg><span class="nav-text">插件管理</span><span class="nav-badge">4</span></button>
+          <button class="nav-item" data-view="docker" title="Docker 容器"><svg><use href="#i-box"/></svg><span class="nav-text">Docker 容器</span></button>
+          <button class="nav-item" data-view="users" title="用户管理"><svg><use href="#i-users"/></svg><span class="nav-text">用户管理</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="app">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">微应用</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="b2">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B2 高频运维</span><span class="batch-chip">B2</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
-          <button class="nav-item" data-view="docker" title="Docker 容器"><svg><use href="#i-box"/></svg><span class="nav-text">Docker 容器</span></button>
           <button class="nav-item" data-view="cron" title="定时任务"><svg><use href="#i-clock"/></svg><span class="nav-text">定时任务</span></button>
+          <button class="nav-item" data-view="files" title="文件管理"><svg><use href="#i-folder"/></svg><span class="nav-text">文件管理</span></button>
           <button class="nav-item" data-view="wol" title="WOL 唤醒"><svg><use href="#i-play"/></svg><span class="nav-text">WOL 唤醒</span></button>
-          <button class="nav-item" data-view="network" title="网络信息"><svg><use href="#i-network"/></svg><span class="nav-text">网络信息</span></button>
+          <button class="nav-item" data-view="backup" title="备份 / 快照"><svg><use href="#i-archive"/></svg><span class="nav-text">备份 / 快照</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b3">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B3 身份与安全</span><span class="batch-chip">B3</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="localauth" title="自有账号"><svg><use href="#i-key"/></svg><span class="nav-text">自有账号</span></button>
+          <button class="nav-item" data-view="fplugin" title="自研插件包"><svg><use href="#i-package"/></svg><span class="nav-text">自研插件包</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b4">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B4 平台化</span><span class="batch-chip">B4</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="proxy" title="反向代理 / 证书"><svg><use href="#i-globe"/></svg><span class="nav-text">反向代理 / 证书</span></button>
+          <button class="nav-item" data-view="ssl" title="建站 / SSL"><svg><use href="#i-link"/></svg><span class="nav-text">建站 / SSL</span></button>
+          <button class="nav-item" data-view="hosts" title="多主机"><svg><use href="#i-layers"/></svg><span class="nav-text">多主机</span></button>
+          <button class="nav-item" data-view="billing" title="付费体系"><svg><use href="#i-card"/></svg><span class="nav-text">付费体系</span></button>
+          <button class="nav-item" data-view="linux" title="通用 Linux"><svg><use href="#i-cli"/></svg><span class="nav-text">通用 Linux</span></button>
+        </div></div>
+      </div>
+      <div class="nav-group" data-group="b5">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B5 系统运维</span><span class="batch-chip">B5</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+        <div class="nav-group-body"><div class="group-inner">
+          <button class="nav-item" data-view="sysaccount" title="fnOS 系统账号"><svg><use href="#i-usergear"/></svg><span class="nav-text">fnOS 系统账号</span></button>
         </div></div>
       </div>
       <div class="nav-group" data-group="system">
         <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">系统</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
-          <button class="nav-item" data-view="users" title="用户管理"><svg><use href="#i-users"/></svg><span class="nav-text">用户管理</span></button>
+          <button class="nav-item" data-view="network" title="网络信息"><svg><use href="#i-network"/></svg><span class="nav-text">网络信息</span></button>
           <button class="nav-item" data-view="settings" title="设置"><svg><use href="#i-settings"/></svg><span class="nav-text">设置</span></button>
         </div></div>
       </div>
@@ -761,10 +848,15 @@ svg{display:block}
       <!-- ===== PLUGINS ===== -->
       <section class="view" id="view-plugins">
         <div class="page-head">
-          <div class="titles"><h1>插件管理</h1><p>微应用按需加装 · 权限边界沿用 fnOS 官方体系</p></div>
+          <div class="titles"><h1>插件管理</h1><p>微应用按需加装 · 自研包默认开启但强制签名 · 未签名进隔离区不可加载</p></div>
           <div class="actions"><button class="btn btn-primary btn-sm" onclick="openCap()"><svg><use href="#i-plus"/></svg>发现插件</button></div>
         </div>
+        <div class="security-banner" id="securityNotice"><svg><use href="#i-shield"/></svg><span>自研 <code>.fplugin</code> 默认开启，但必须带签名；未签名包进隔离区、不落盘、不可加载。</span></div>
         <div class="plugin-grid" id="pluginGrid"></div>
+        <div class="quarantine" id="quarantineBox" style="display:none">
+          <div class="quarantine-head"><div class="qi"><svg><use href="#i-ban"/></svg></div><h3>隔离区 <span class="cnt" id="quarantineCount">0 个包</span></h3><p>未签名 / 签名不合法 · 不落盘 · 不可加载<br>已写 <code class="mono">plugin_quarantined</code> 审计</p></div>
+          <div id="quarantineList"></div>
+        </div>
       </section>
 
       <!-- ===== DOCKER (micro-app) ===== -->
@@ -816,18 +908,29 @@ svg{display:block}
 <!-- ===== USERS & PERMISSIONS ===== -->
       <section class="view" id="view-users">
         <div class="page-head">
-          <div class="titles"><h1>用户管理</h1><p>面板访问者与角色 · 身份来自 fnOS 统一网关，面板不存密码</p></div>
+          <div class="titles"><h1>用户管理</h1><p>双轨身份 · 网关优先 / 冲突取低权限 / 全程审计</p></div>
           <div class="actions"><button class="btn btn-sm" onclick="openAudit()"><svg><use href="#i-file"/></svg>审计日志</button></div>
         </div>
 
-        <!-- 信任链可视化：身份来自 fnOS 网关 -->
-        <div class="identity-bar">
-          <div class="ava">梁</div>
-          <div class="who">
-            <b>梁策 <span class="role-badge admin">管理员</span></b>
-            <p>@liangce · fnOS UID 1000 · Isadmin = true</p>
+        <!-- 双轨身份链 -->
+        <div class="identity-chain" id="identityChain">
+          <div class="id-node primary">
+            <div class="lbl"><span class="auth-source gateway">gateway</span>主身份 · fnOS 统一网关注入</div>
+            <b id="gwName">正在同步身份…</b>
+            <p id="gwMeta">X-Trim-Userid · 客户端传入 Header 一律丢弃</p>
           </div>
-          <span class="trust"><svg><use href="#i-shield"/></svg>身份由 fnOS 网关注入 · 面板不保存密码</span>
+          <div class="id-swap"><svg><use href="#i-swap"/></svg></div>
+          <div class="id-node">
+            <div class="lbl"><span class="auth-source">local</span>备身份 · 面板自有账号（PBKDF2）</div>
+            <b id="localName">仅非网关入口可用</b>
+            <p id="localMeta">网关入口一律以 X-Trim-Userid 为准</p>
+          </div>
+        </div>
+        <div class="id-rules">
+          <span><span class="rule-num">1</span>网关身份优先</span>
+          <span><span class="rule-num">2</span>冲突取较低权限</span>
+          <span><span class="rule-num">3</span>写 <code class="mono">auth_conflict</code> 审计</span>
+          <button class="btn btn-sm" style="margin-left:auto" onclick="simulateConflict()"><svg><use href="#i-swap"/></svg>模拟双轨冲突</button>
         </div>
 
         <div class="toolbar">
@@ -837,7 +940,7 @@ svg{display:block}
 
         <div class="panel" id="userTablePanel" style="margin-bottom:16px">
           <div style="overflow-x:auto"><table class="table">
-            <thead><tr><th>用户</th><th>面板角色</th><th>状态</th><th>最近活跃</th><th>角色分配人</th><th style="text-align:right">操作</th></tr></thead>
+            <thead><tr><th>用户</th><th>身份源</th><th>面板角色</th><th>状态</th><th>最近活跃</th><th>角色分配人</th><th style="text-align:right">操作</th></tr></thead>
             <tbody id="userBody"></tbody>
           </table></div>
         </div>
@@ -845,7 +948,7 @@ svg{display:block}
         <div class="panel" id="matrixPanel">
           <div class="panel-head">
             <h2>角色权限矩阵</h2>
-            <div class="right"><span style="font-size:.72rem;color:var(--text-3);font-family:var(--font-mono)">3 角色 × 9 权限点 = 27 格</span></div>
+            <div class="right"><span style="font-size:.72rem;color:var(--text-3);font-family:var(--font-mono)">3 角色 × 11 权限点 = 33 格</span></div>
           </div>
           <div class="perm-intro">
             <svg><use href="#i-info"/></svg>
@@ -853,7 +956,7 @@ svg{display:block}
           </div>
           <div style="overflow-x:auto"><table class="table perm-table" id="permTable"></table></div>
           <div class="matrix-foot">
-            <span><span class="perm-mark yes" style="width:18px;height:18px"><svg><use href="#i-check"/></svg></span> 允许　<span class="perm-mark no" style="width:18px;height:18px"><svg><use href="#i-x"/></svg></span> 拒绝</span>
+            <span><span class="perm-mark yes" style="width:18px;height:18px"><svg><use href="#i-check"/></svg></span> 允许　<span class="perm-mark partial" style="width:18px;height:18px"><svg><use href="#i-eye"/></svg></span> 受限（可浏览不可写）　<span class="perm-mark no" style="width:18px;height:18px"><svg><use href="#i-x"/></svg></span> 拒绝</span>
             <span>角色变更 5 秒内原会话失效 · 最后一个管理员不可降级或停用</span>
             <button class="btn btn-sm" onclick="simulateDenied()"><svg><use href="#i-shieldoff"/></svg>模拟越权请求</button>
           </div>
@@ -872,13 +975,13 @@ svg{display:block}
           </div>
           <div class="set-card">
             <h2>安全边界</h2>
-            <div class="set-row"><div class="info"><b>自研插件包（开发者模式）</b><p>默认关闭。开启后可加载本地 .fplugin，拥有本机代码执行能力，仅建议本地调试使用。</p></div><button class="switch" id="devSwitch" onclick="toggleSwitch(this,'开发者模式已开启（风险自负）','开发者模式已关闭')"></button></div>
+            <div class="set-row"><div class="info"><b>自研 .fplugin 包</b><p>默认开启，但强制签名；未签名包进隔离区不可加载。标准库无进程级沙箱，不宣称安全沙箱。</p></div><span class="state-badge ready"><svg><use href="#i-shield"/></svg>强制签名已启用</span></div>
             <div class="set-row"><div class="info"><b>写操作二次确认</b><p>服务启停、插件装卸等敏感操作前弹出确认，防止误触。</p></div><button class="switch on" onclick="toggleSwitch(this,'已开启二次确认','已关闭二次确认')"></button></div>
           </div>
           <div class="set-card">
             <h2>隐私与数据</h2>
             <div class="set-row"><div class="info"><b>匿名使用统计</b><p>默认仅本地存储。开启后上报脱埋点（host_id 哈希，不含路径与文件名明文）。</p></div><button class="switch" onclick="toggleSwitch(this,'已开启匿名统计','统计仅保存在本地')"></button></div>
-            <div class="set-row"><div class="info"><b>审计日志</b><p>保留 90 天，记录操作者 / 动作 / 对象 / 结果 / 时间。</p></div><button class="btn btn-sm" onclick="openAudit()"><svg><use href="#i-file"/></svg>查看</button></div>
+            <div class="set-row"><div class="info"><b>审计日志</b><p>一般操作保留 90 天；用户与系统账号类保留 180 天。记录操作者 / 身份源 / 动作 / 对象 / 结果 / 时间。</p></div><button class="btn btn-sm" onclick="openAudit()"><svg><use href="#i-file"/></svg>查看</button></div>
           </div>
           <div class="set-card">
             <h2>关于</h2>
@@ -886,6 +989,9 @@ svg{display:block}
           </div>
         </div>
       </section>
+
+      <!-- ===== B2–B5 轻量模板页（配置驱动，数据来自真实 API） ===== -->
+      <section class="view" id="view-lite"></section>
 
     </main>
   </div>
@@ -917,6 +1023,7 @@ svg{display:block}
         <div class="cap-item"><div class="ci"><svg><use href="#i-file"/></svg></div><div><b>path:/var/lib/docker</b><p>访问 Docker 数据目录（只读）</p></div><span class="risk high">高风险</span></div>
       </div>
       <div class="confirm-note">来源：<b style="color:var(--success)">官方签名已验证</b> · 微应用运行在独立包用户下。所有写操作将写入审计日志。</div>
+      <div class="risk-note"><svg><use href="#i-alert"/></svg><span><b>风险须知：</b>标准库无进程级沙箱，自研包在当前用户权限下拥有本机代码执行能力；靠 OS 用户隔离 + 强制签名 + 知情同意 + 全量审计降低风险，<b>不宣称安全沙箱</b>。</span></div>
       <div class="progress-line"><i id="installProgress"></i></div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeModal('capModal')">取消</button><button class="btn btn-primary" id="capOk">确认并安装</button></div>

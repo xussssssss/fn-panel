@@ -1,4 +1,4 @@
-// Playwright UI 回归验证：7 视图 / 主题 / 折叠 / 数据渲染 / 零页面错误
+// Playwright UI 回归验证：B1–B5 视图 / 33 格矩阵 / 双轨身份 / 隔离区 / 主题 / 折叠 / 零错误
 import { chromium } from 'playwright';
 
 const BASE = process.env.FNPANEL_BASE || 'http://127.0.0.1:8090';
@@ -16,25 +16,41 @@ page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
 try {
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(900);
 
   check('首页默认资源概览', await page.locator('#view-overview.active').count() === 1);
   check('KPI 渲染真实数据', (await page.locator('#cpuVal').innerText()).includes('%'));
   check('存储卷来自 API', (await page.locator('#view-overview .disk-row').count()) >= 3);
-  check('权限矩阵 9 行', await page.locator('#permTable tbody tr').count() === 9);
+  check('权限矩阵 11 行', await page.locator('#permTable tbody tr').count() === 11);
+  check('权限矩阵受限第三态', await page.locator('#permTable .perm-mark.partial').count() >= 1);
+  check('侧栏按 B1–B5 分组', await page.locator('.nav-group .batch-chip').count() === 5);
 
-  // 视图切换
+  // B1 深度视图
   for (const view of ['services', 'logs', 'plugins', 'docker', 'users', 'settings', 'overview']) {
     await page.click(`.nav-item[data-view="${view}"]`);
     await page.waitForTimeout(150);
     check(`切换到 ${view}`, await page.locator(`#view-${view}.active`).count() === 1);
   }
 
-  // 用户管理数据
+  // 双轨身份与隔离区
   await page.click('.nav-item[data-view="users"]');
   await page.waitForTimeout(300);
   check('用户列表渲染', (await page.locator('#userBody tr').count()) >= 1);
+  check('双轨身份链可见', await page.locator('#identityChain .id-node').count() === 2);
   check('角色徽章存在', (await page.locator('#userBody .role-badge').count()) >= 1);
+  await page.click('.nav-item[data-view="plugins"]');
+  await page.waitForTimeout(300);
+  check('插件安全边界提示', (await page.locator('#securityNotice').innerText()).includes('强制签名'));
+  check('隔离区渲染未签名包', (await page.locator('#quarantineList .quarantine-row').count()) >= 1);
+
+  // B2–B5 轻量页共用 #view-lite
+  for (const view of ['files', 'backup', 'localauth', 'fplugin', 'proxy', 'hosts', 'billing', 'sysaccount']) {
+    await page.click(`.nav-item[data-view="${view}"]`);
+    await page.waitForTimeout(220);
+    check(`轻量页 ${view}`, await page.locator('#view-lite.active').count() === 1
+      && await page.locator('#view-lite .mini-kpi').count() === 4);
+  }
+  await page.click('.nav-item[data-view="overview"]');
 
   // 主题切换
   await page.click('#themeBtn');

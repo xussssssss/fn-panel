@@ -1,4 +1,8 @@
-"""SQLite WAL 存储：线程本地连接，写操作串行化，定期清理。"""
+"""SQLite WAL 存储：线程本地连接，写操作串行化，定期清理。
+
+v0.4 增量迁移原则：只 ADD COLUMN / CREATE TABLE IF NOT EXISTS，
+不删除、不改写既有列，保证旧版本安装可原地升级并随时回退代码。
+"""
 from __future__ import annotations
 
 import sqlite3
@@ -17,13 +21,27 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS panel_user (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     fnos_userid TEXT NOT NULL UNIQUE,
+    local_username TEXT UNIQUE,
     display_name TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'viewer',
     status TEXT NOT NULL DEFAULT 'active',
+    auth_source TEXT NOT NULL DEFAULT 'gateway',
     first_seen_at TEXT NOT NULL,
     last_seen_at TEXT NOT NULL,
     assigned_by TEXT,
     assigned_at TEXT
+);
+CREATE TABLE IF NOT EXISTS local_credential (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    panel_user_id INTEGER NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    iterations INTEGER NOT NULL,
+    role TEXT NOT NULL DEFAULT 'viewer',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(panel_user_id) REFERENCES panel_user(id)
 );
 CREATE TABLE IF NOT EXISTS role_permission (
     role TEXT NOT NULL,
@@ -36,6 +54,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
     ts TEXT NOT NULL,
     actor_id TEXT NOT NULL,
     actor_name TEXT,
+    auth_source TEXT NOT NULL DEFAULT 'gateway',
     action TEXT NOT NULL,
     target TEXT NOT NULL,
     result TEXT NOT NULL,
@@ -57,7 +76,65 @@ CREATE TABLE IF NOT EXISTS plugin_state (
     enabled INTEGER NOT NULL DEFAULT 0,
     installed_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS plugin_quarantine (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plugin_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    source TEXT NOT NULL,
+    size_label TEXT NOT NULL DEFAULT '',
+    ts TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS backup_task (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    target_path TEXT NOT NULL,
+    strategy TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_result TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS proxy_site (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    host TEXT NOT NULL UNIQUE,
+    backend TEXT NOT NULL,
+    cert_status TEXT NOT NULL DEFAULT 'none',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS host_node (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    address TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'offline',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS license (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    code_hash TEXT NOT NULL DEFAULT '',
+    plan TEXT NOT NULL DEFAULT '',
+    activated_at TEXT NOT NULL DEFAULT '',
+    last_seen_at TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO license(id) VALUES (1);
 """
+
+# 旧库升级所需列：表名 -> [(列名, 列定义)]
+MIGRATIONS: dict[str, tuple[tuple[str, str], ...]] = {
+    # SQLite 不允许 ALTER TABLE ADD COLUMN UNIQUE：先加普通列，再用唯一索引约束。
+    "panel_user": (
+        ("local_username", "TEXT"),
+        ("auth_source", "TEXT NOT NULL DEFAULT 'gateway'"),
+    ),
+    "audit_log": (("auth_source", "TEXT NOT NULL DEFAULT 'gateway'"),),
+}
+
+# 审计保留期分类：用户与系统账号类 180 天，其余 90 天（规划 §3.4）
+LONG_RETENTION_ACTIONS = (
+    "role_assigned", "user_deactivated", "user_activated", "user_first_seen",
+    "auth_conflict", "system_account_", "local_account_",
+)
 
 
 def utcnow() -> str:
@@ -102,16 +179,56 @@ def write_tx(settings: Settings) -> Iterator[sqlite3.Connection]:
             raise
 
 
+def _migrate(settings: Settings) -> None:
+    """幂等增量迁移：仅为缺失的表/列补结构，绝不覆盖既有数据。"""
+    conn = get_conn(settings)
+    for table, columns in MIGRATIONS.items():
+        existing = {
+            row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()
+        }
+        if not existing:  # 旧库还没有这张表，SCHEMA 会创建完整版本
+            continue
+        for name, definition in columns:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    conn.commit()
+
+
 def bootstrap(settings: Settings) -> None:
     conn = get_conn(settings)
     conn.executescript(SCHEMA)
     conn.commit()
+    _migrate(settings)
+    # SCHEMA 中 UNIQUE 约束仅对新库生效；旧库升级后由唯一索引补齐，
+    # 已有重复数据时不让索引创建失败影响启动（保留数据，记录冲突由业务层处理）。
+    try:
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_panel_user_local_username "
+            "ON panel_user(local_username)"
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
 
 
 def purge_old(settings: Settings) -> None:
-    """按保留期清理指标与审计，防止无限增长。"""
+    """按分类保留期清理指标与审计，防止无限增长。"""
     with write_tx(settings) as conn:
         metric_cut = (datetime.now(timezone.utc) - timedelta(days=settings.metric_retention_days)).isoformat()
-        audit_cut = (datetime.now(timezone.utc) - timedelta(days=settings.audit_retention_days)).isoformat()
+        short_cut = (datetime.now(timezone.utc) - timedelta(days=settings.audit_retention_days)).isoformat()
+        long_cut = (datetime.now(timezone.utc) - timedelta(days=180)).isoformat()
         conn.execute("DELETE FROM metric_sample WHERE ts < ?", (metric_cut,))
-        conn.execute("DELETE FROM audit_log WHERE ts < ?", (audit_cut,))
+        # 长保留动作：用前缀匹配覆盖 system_account_* 等动态动作名
+        clauses = " OR ".join("action = ?" for _ in LONG_RETENTION_ACTIONS)
+        params: list[str] = list(LONG_RETENTION_ACTIONS)
+        long_clause = " OR ".join("action LIKE ?" for _ in LONG_RETENTION_ACTIONS)
+        params.extend(f"{name}%" for name in LONG_RETENTION_ACTIONS)
+        conn.execute(
+            f"DELETE FROM audit_log WHERE ts < ? AND NOT ({clauses} OR {long_clause})",
+            [short_cut, *params],
+        )
+        # 长保留动作超过 180 天同样清理（避免无限增长）
+        conn.execute(
+            f"DELETE FROM audit_log WHERE ts < ? AND ({clauses} OR {long_clause})",
+            [long_cut, *params],
+        )

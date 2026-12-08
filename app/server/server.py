@@ -16,7 +16,7 @@ except ImportError:  # pragma: no cover - Windows 开发路径
     UnixStreamServer = None  # type: ignore[assignment,misc]
 
 from . import __version__
-from . import audit, auth, collectors, db, logs, plugins, rbac, services, stream
+from . import audit, auth, backup, collectors, db, files, logs, platform, plugins, rbac, services, stream
 from .config import Settings, runtime_info
 
 settings: Settings | None = None
@@ -120,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _csrf(self, user: auth.User) -> None:
         token = self.headers.get("X-CSRF-Token", "")
-        expected = auth.issue_session(_s(settings), user.uid, user.role)
+        expected = auth.issue_session(_s(settings), user.uid, user.role, user.auth_source)
         if token and token != expected:
             raise auth.AuthError(HTTPStatus.FORBIDDEN, "CSRF 校验失败")
 
@@ -199,6 +199,36 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "version": __version__, "dev": cfg.dev_mode})
             return
 
+        # 公开端点：面板自有账号登录（仅非网关入口使用，网关入口一律走 X-Trim-*）
+        if path == "/api/auth/login" and method == "POST":
+            body = self._body()
+            user = auth.login_local(cfg, str(body.get("username", "")), str(body.get("password", "")))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Set-Cookie", (
+                f"{auth.SESSION_COOKIE}={user.session_token}; Path=/; HttpOnly; SameSite=Lax"
+            ))
+            payload = json.dumps({
+                "ok": True, "role": user.role, "auth_source": user.auth_source,
+                "csrf": user.session_token,
+            }, ensure_ascii=False).encode("utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if path == "/api/auth/logout" and method == "POST":
+            self.send_response(200)
+            self.send_header("Set-Cookie", (
+                f"{auth.SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+            ))
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+            return
+
         user = auth.resolve_user(cfg, self)
 
         if path == "/api/session" and method == "GET":
@@ -206,6 +236,7 @@ class Handler(BaseHTTPRequestHandler):
                 "user": {
                     "uid": user.fnos_userid, "name": user.display_name,
                     "role": user.role, "is_admin": user.is_admin,
+                    "auth_source": user.auth_source, "local_role": user.local_role,
                     "csrf": user.session_token, "dev_mode": cfg.dev_mode,
                 },
                 "permissions": rbac.matrix(cfg),
@@ -340,6 +371,173 @@ class Handler(BaseHTTPRequestHandler):
                     )
             audit.record(cfg, user.fnos_userid, "settings.write", ",".join(body), "success", user.display_name)
             self._json(200, {"ok": True})
+            return
+
+        # ---------- 批次 3：自有账号与双轨冲突 ----------
+        if path == "/api/local-accounts" and method == "GET":
+            auth.require(cfg, user, "user.manage")
+            self._json(200, {"accounts": auth.list_users(cfg)})
+            return
+
+        if path == "/api/local-accounts" and method == "POST":
+            auth.require(cfg, user, "user.manage", write=True)
+            self._csrf(user)
+            body = self._body()
+            self._json(200, auth.create_local_account(
+                cfg, str(body.get("username", "")), str(body.get("password", "")),
+                str(body.get("role", "viewer")), str(body.get("display_name", "")), user,
+            ))
+            return
+
+        if path == "/api/audit/simulate-conflict" and method == "POST":
+            self._csrf(user)
+            local = user.local_role or "operator"
+            applied = rbac.lower_role(user.role, local)
+            audit.record(
+                cfg, user.fnos_userid, "auth_conflict", user.fnos_userid, "success",
+                user.display_name, f"gateway={user.role} / local={local} -> 应用 {applied}",
+                auth_source=user.auth_source,
+            )
+            self._json(200, {"applied_role": applied, "local_role": local, "gateway_role": user.role})
+            return
+
+        # ---------- 批次 2：文件管理 ----------
+        if path == "/api/files" and method == "GET":
+            auth.require(cfg, user, "file.manage")
+            self._json(200, files.list_dir(cfg, query.get("path", ["/"])[0], user))
+            return
+
+        if path == "/api/files/read" and method == "GET":
+            auth.require(cfg, user, "file.manage")
+            self._json(200, files.read_file(
+                cfg, query.get("path", [""])[0], user,
+                int(query.get("offset", ["0"])[0]),
+                int(query.get("limit", [str(files.CHUNK_SIZE)])[0]),
+            ))
+            return
+
+        if path in {"/api/files/write", "/api/files/delete"} and method == "POST":
+            auth.require(cfg, user, "file.manage", write=True)
+            self._csrf(user)
+            import base64
+            body = self._body()
+            target = str(body.get("path", ""))
+            if path.endswith("write"):
+                try:
+                    data = base64.b64decode(str(body.get("data", "")), validate=True)
+                except (ValueError, TypeError):
+                    raise auth.AuthError(HTTPStatus.BAD_REQUEST, "data 必须是合法 base64") from None
+                self._json(200, files.write_file(cfg, target, data, user, bool(body.get("append"))))
+            else:
+                self._json(200, files.delete_path(cfg, target, user))
+            return
+
+        # ---------- 批次 2：备份 / 快照 ----------
+        if path == "/api/backups" and method == "GET":
+            auth.require(cfg, user, "file.manage")
+            self._json(200, backup.list_tasks(cfg))
+            return
+
+        if path == "/api/backups" and method == "POST":
+            auth.require(cfg, user, "file.manage", write=True)
+            self._csrf(user)
+            self._json(200, backup.create_task(cfg, self._body(), user))
+            return
+
+        if path.startswith("/api/backups/"):
+            auth.require(cfg, user, "file.manage", write=True)
+            self._csrf(user)
+            parts = path.split("/")
+            try:
+                task_id = int(parts[3])
+            except (IndexError, ValueError):
+                raise auth.AuthError(HTTPStatus.BAD_REQUEST, "非法任务 ID") from None
+            action = parts[4] if len(parts) > 4 else ""
+            if action == "toggle":
+                self._json(200, backup.toggle_task(cfg, task_id, bool(self._body().get("enabled")), user))
+            elif action == "run":
+                self._json(200, backup.run_task(cfg, task_id, user))
+            else:
+                self._json(404, {"error": "未知备份操作"})
+            return
+
+        # ---------- 批次 1：自研插件导入（强制签名） ----------
+        if path == "/api/plugins/import" and method == "POST":
+            auth.require(cfg, user, "plugin.install_thirdparty")
+            self._csrf(user)
+            body = self._body()
+            manifest = body.get("manifest")
+            if not isinstance(manifest, dict):
+                raise auth.AuthError(HTTPStatus.BAD_REQUEST, "manifest 必须是对象")
+            self._json(200, plugins.install_fplugin(
+                cfg, manifest, str(body.get("signature", "")), user,
+            ))
+            return
+
+        # ---------- 批次 4：平台化 ----------
+        if path == "/api/proxy/sites" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, platform.list_sites(cfg))
+            return
+
+        if path == "/api/proxy/sites" and method == "POST":
+            auth.require(cfg, user, "settings.write", write=True)
+            self._csrf(user)
+            self._json(200, platform.add_site(cfg, self._body(), user))
+            return
+
+        if path.startswith("/api/proxy/sites/") and path.endswith("/renew") and method == "POST":
+            auth.require(cfg, user, "settings.write", write=True)
+            self._csrf(user)
+            parts = path.split("/")
+            self._json(200, platform.renew_cert(cfg, int(parts[4]), user))
+            return
+
+        if path == "/api/hosts" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, platform.list_hosts(cfg))
+            return
+
+        if path == "/api/hosts" and method == "POST":
+            auth.require(cfg, user, "settings.write", write=True)
+            self._csrf(user)
+            self._json(200, platform.create_host(cfg, self._body(), user))
+            return
+
+        if path.startswith("/api/hosts/") and path.endswith("/revoke") and method == "POST":
+            auth.require(cfg, user, "settings.write", write=True)
+            self._csrf(user)
+            self._json(200, platform.revoke_host(cfg, int(path.split("/")[3]), user))
+            return
+
+        if path == "/api/license" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, platform.license_status(cfg))
+            return
+
+        if path == "/api/license" and method == "POST":
+            auth.require(cfg, user, "settings.write", write=True)
+            self._csrf(user)
+            self._json(200, platform.activate_license(cfg, str(self._body().get("code", "")), user))
+            return
+
+        if path == "/api/linux" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, platform.linux_info(cfg))
+            return
+
+        # ---------- 批次 5：系统账号管理（默认关闭） ----------
+        if path == "/api/sysaccount" and method == "GET":
+            auth.require(cfg, user, "overview.read")
+            self._json(200, {"enabled": platform.sysaccount_enabled(),
+                             "whitelist": sorted(platform.SYSACCOUNT_ALLOWED),
+                             "retention_days": 180})
+            return
+
+        if path == "/api/sysaccount" and method == "POST":
+            auth.require(cfg, user, "system.account", write=True)
+            self._csrf(user)
+            self._json(200, platform.system_account_op(cfg, self._body(), user))
             return
 
         # P2 微应用通用代理：/api/microapp/{id}/{resource}/... 与兼容别名 /api/containers...
