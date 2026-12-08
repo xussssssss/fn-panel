@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 APP_NAME = "fnpanel"
-PANEL_VERSION = "0.1.0-alpha"
+PANEL_VERSION = "0.1.1-alpha"
 
 
 def _env_bool(name: str, default: bool = False) -> bool:

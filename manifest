@@ -1,5 +1,5 @@
 appname               = fnpanel
-version               = 0.1.0
+version               = 0.1.1
 display_name          = 飞牛运维面板
 desc                  = fnOS 原生运维控制台：资源概览、服务管理、日志、插件管理与用户权限。
 maintainer            = fnpanel
