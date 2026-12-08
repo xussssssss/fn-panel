@@ -23,6 +23,19 @@ settings: Settings | None = None
 _tick = 0
 _tick_lock = threading.Lock()
 
+# P2 微应用注册表：id -> (上游 URL 环境变量, 默认端口, 前缀, 读权限, 写权限)
+# 主程序经 HTTP/JSON 契约聚合独立微应用进程；写操作按最小权限点授权。
+MICROAPPS: dict[str, dict[str, str | int]] = {
+    "docker": {"env": "FNPANEL_DOCKER_URL", "port": 5801, "prefix": "containers",
+               "read": "overview.read", "write": "service.control"},
+    "cron":   {"env": "FNPANEL_CRON_URL", "port": 5802, "prefix": "jobs",
+               "read": "overview.read", "write": "service.control"},
+    "wol":    {"env": "FNPANEL_WOL_URL", "port": 5803, "prefix": "devices",
+               "read": "overview.read", "write": "service.control"},
+    "network": {"env": "FNPANEL_NETWORK_URL", "port": 5804, "prefix": "interfaces",
+                "read": "overview.read", "write": "overview.read"},
+}
+
 
 def _s(settings_obj: Settings) -> Settings:
     if settings_obj is None:
@@ -50,6 +63,50 @@ class Handler(BaseHTTPRequestHandler):
 
     def _error(self, exc: auth.AuthError) -> None:
         self._json(exc.status, {"error": exc.message, "code": exc.status})
+
+    @staticmethod
+    def _match_microapp(path: str) -> tuple[str, str] | None:
+        """匹配微应用代理路径，返回 (app_id, 上游资源路径)。
+
+        - /api/containers...            -> docker 兼容别名
+        - /api/microapp/{id}/{res}...   -> 通用形式，{res} 为上游资源前缀
+        """
+        if path.startswith("/api/containers"):
+            # 兼容别名：/api/containers/x  ->  上游 /containers/x
+            return "docker", f"/containers{path[len('/api/containers'):]}"
+        parts = path.strip("/").split("/")
+        # ["api", "microapp", id, resource, ...] —— id 之后的路径原样透传给上游
+        if len(parts) >= 4 and parts[0] == "api" and parts[1] == "microapp" and parts[2] in MICROAPPS:
+            app_id = parts[2]
+            return app_id, "/" + "/".join(parts[3:])
+        return None
+
+    def _proxy_microapp(self, app_id: str, upstream_path: str, method: str) -> None:
+        """把请求转发到独立微应用进程；微应用未启动时返回空态，不让主界面崩。"""
+        import os
+        import urllib.error
+        import urllib.request
+
+        spec = MICROAPPS[app_id]
+        upstream = os.environ.get(str(spec["env"]), f"http://127.0.0.1:{spec['port']}")
+        target = f"{upstream.rstrip('/')}{upstream_path}"
+        empty_key = str(spec["prefix"])
+        try:
+            req = urllib.request.Request(target, method=method)
+            if method == "POST":
+                req.add_header("Content-Type", "application/json")
+                req.data = self._body_bytes()
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            self._json(200, payload)
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+            # 微应用未运行：返回结构一致的空态，前端可安全渲染
+            self._json(200, {empty_key: [], "source": "unavailable", "reason": "微应用未运行"})
+
+    def _body_bytes(self) -> bytes:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        return raw or b"{}"
 
     def _body(self) -> dict:
         length = int(self.headers.get("Content-Length", "0") or "0")
@@ -285,25 +342,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
             return
 
-        if path.startswith("/api/containers") and method in {"GET", "POST"}:
-            # 示范微应用代理：主程序经 HTTP JSON 契约聚合独立微应用
-            auth.require(cfg, user, "service.control" if method == "POST" else "overview.read")
-            import json as _json
-            import urllib.request
-            import os
-            upstream = os.environ.get("FNPANEL_DOCKER_URL", "http://127.0.0.1:5801")
-            suffix = path[len("/api/containers"):]
-            target = f"{upstream}/containers{suffix}"
-            try:
-                req = urllib.request.Request(target, method=method)
-                if method == "POST":
-                    req.add_header("Content-Type", "application/json")
-                    req.data = b"{}"
-                with urllib.request.urlopen(req, timeout=6) as resp:
-                    self._json(resp.status, _json.loads(resp.read().decode("utf-8")))
-            except Exception:
-                # 微应用未启动时返回空态，不让主界面崩
-                self._json(200, {"containers": [], "source": "unavailable", "reason": "微应用未运行"})
+        # P2 微应用通用代理：/api/microapp/{id}/{resource}/... 与兼容别名 /api/containers...
+        micro = self._match_microapp(path)
+        if micro and method in {"GET", "POST"}:
+            app_id, suffix = micro
+            spec = MICROAPPS[app_id]
+            auth.require(cfg, user, str(spec["write"] if method == "POST" else spec["read"]))
+            self._proxy_microapp(app_id, suffix, method)
             return
 
         if path == "/api/stream" and method == "GET":

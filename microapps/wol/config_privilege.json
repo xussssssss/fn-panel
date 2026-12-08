@@ -1,0 +1,7 @@
+{
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "fnpanel_wol_user",
+  "groupname": "fnpanel_wol_group"
+}

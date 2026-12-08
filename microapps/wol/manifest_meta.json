@@ -1,0 +1,19 @@
+{
+  "id": "wol",
+  "name": "WOL 网络唤醒",
+  "version": "v1.0.0",
+  "source": "official",
+  "capabilities": [
+    {
+      "name": "network.read",
+      "desc": "读取网络设备列表",
+      "risk": "low"
+    },
+    {
+      "name": "wol.send",
+      "desc": "向局域网发送唤醒魔术包",
+      "risk": "medium"
+    }
+  ],
+  "contract_version": 1
+}

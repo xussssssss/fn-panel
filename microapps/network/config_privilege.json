@@ -1,0 +1,7 @@
+{
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "fnpanel_network_user",
+  "groupname": "fnpanel_network_group"
+}

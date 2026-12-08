@@ -596,6 +596,9 @@ svg{display:block}
         <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">微应用</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="docker" title="Docker 容器"><svg><use href="#i-box"/></svg><span class="nav-text">Docker 容器</span></button>
+          <button class="nav-item" data-view="cron" title="定时任务"><svg><use href="#i-clock"/></svg><span class="nav-text">定时任务</span></button>
+          <button class="nav-item" data-view="wol" title="WOL 唤醒"><svg><use href="#i-play"/></svg><span class="nav-text">WOL 唤醒</span></button>
+          <button class="nav-item" data-view="network" title="网络信息"><svg><use href="#i-network"/></svg><span class="nav-text">网络信息</span></button>
         </div></div>
       </div>
       <div class="nav-group" data-group="system">
@@ -777,7 +780,40 @@ svg{display:block}
         </div>
         <iframe id="dockerFrame" src="microapps/docker/index.html" title="Docker 容器微应用" style="width:100%;height:640px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-1)"></iframe></section>
 
-      <!-- ===== USERS & PERMISSIONS ===== -->
+            <section class="view" id="view-cron">
+        <div class="page-head">
+          <div class="titles"><h1>定时任务</h1><p>P2 微应用 · crontab 任务列表与启停（schedule.manage 授权）</p></div>
+        </div>
+        <div class="iframe-bar">
+          <svg><use href="#i-info"/></svg>
+          <span>此页面由独立微应用渲染，通过 <code>iframe sandbox</code> 隔离，经 <code>postMessage</code> 与主程序通信</span>
+          <span class="tag">只读发现 · 写操作审计</span>
+        </div>
+        <iframe id="cronFrame" src="microapps/cron/index.html" title="定时任务微应用" style="width:100%;height:640px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-1)"></iframe></section>
+
+      <section class="view" id="view-wol">
+        <div class="page-head">
+          <div class="titles"><h1>WOL 唤醒</h1><p>P2 微应用 · 网络设备列表与远程唤醒（wol.send 授权）</p></div>
+        </div>
+        <div class="iframe-bar">
+          <svg><use href="#i-info"/></svg>
+          <span>此页面由独立微应用渲染，通过 <code>iframe sandbox</code> 隔离，经 <code>postMessage</code> 与主程序通信</span>
+          <span class="tag">UDP 魔术包 · 写操作审计</span>
+        </div>
+        <iframe id="wolFrame" src="microapps/wol/index.html" title="WOL 唤醒微应用" style="width:100%;height:640px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-1)"></iframe></section>
+
+      <section class="view" id="view-network">
+        <div class="page-head">
+          <div class="titles"><h1>网络信息</h1><p>P2 微应用 · 网卡 / IP / 路由 / DNS 只读视图（network.read）</p></div>
+        </div>
+        <div class="iframe-bar">
+          <svg><use href="#i-info"/></svg>
+          <span>此页面由独立微应用渲染，通过 <code>iframe sandbox</code> 隔离，经 <code>postMessage</code> 与主程序通信</span>
+          <span class="tag">纯只读 · 无写操作</span>
+        </div>
+        <iframe id="networkFrame" src="microapps/network/index.html" title="网络信息微应用" style="width:100%;height:640px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-1)"></iframe></section>
+
+<!-- ===== USERS & PERMISSIONS ===== -->
       <section class="view" id="view-users">
         <div class="page-head">
           <div class="titles"><h1>用户管理</h1><p>面板访问者与角色 · 身份来自 fnOS 统一网关，面板不存密码</p></div>

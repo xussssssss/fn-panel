@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定时任务 · 微应用</title>
+<style>
+:root{--font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--r-sm:6px;--r-md:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body,system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif);font-size:.875rem;color:var(--text-1,#ddd);background:var(--surface-1,#1a1c20)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:16px}
+.kpi-label{font-size:.78rem;color:var(--text-3)}
+.kpi-val{font-family:var(--font-mono);font-size:1.5rem;font-weight:700;margin-top:8px}
+.kpi-sub{font-size:.72rem;color:var(--text-3);margin-top:5px}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.table{width:100%;border-collapse:collapse;font-size:.82rem}
+.table th{text-align:left;padding:11px 14px;color:var(--text-3);font-size:.72rem;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.table td{padding:12px 14px;border-bottom:1px solid var(--border-soft,rgba(140,170,220,.08))}
+.table tr:hover td{background:var(--surface-2)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.76rem}
+.status .dot{width:7px;height:7px;border-radius:50%}
+.status.on{color:var(--success)} .status.on .dot{background:var(--success)}
+.status.off{color:var(--text-3)} .status.off .dot{background:var(--text-disabled)}
+.mono{font-family:var(--font-mono)}
+.btn{padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font-size:.74rem;cursor:pointer}
+.btn:hover{border-color:var(--border-strong)}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">任务总数</div><div class="kpi-val" id="kTotal">—</div><div class="kpi-sub" id="kTotalSub">—</div></div>
+  <div class="kpi"><div class="kpi-label">已启用</div><div class="kpi-val" id="kEnabled">—</div><div class="kpi-sub">正在按计划执行</div></div>
+  <div class="kpi"><div class="kpi-label">下次执行</div><div class="kpi-val" style="font-size:1.1rem" id="kNext">—</div><div class="kpi-sub">最近的任务</div></div>
+</div>
+<div class="panel"><table class="table">
+  <thead><tr><th>任务 / 说明</th><th>Cron 表达式</th><th>命令</th><th>状态</th><th>下次执行</th><th style="text-align:right">操作</th></tr></thead>
+  <tbody id="jobBody"></tbody>
+</table></div>
+<script src="bridge.js"></script>
+<script>
+const bridge = window.fnPanelBridge;
+bridge.ready();
+
+async function load() {
+  try {
+    const res = await fetch(bridge.api('microapp/cron/jobs'));
+    const data = await res.json();
+    const jobs = data.jobs || [];
+    const enabled = jobs.filter(j => j.enabled).length;
+    document.getElementById('kTotal').textContent = jobs.length;
+    document.getElementById('kTotalSub').textContent = data.source === 'mock' ? '演示数据' : `来源 ${data.source}`;
+    document.getElementById('kEnabled').textContent = enabled;
+    document.getElementById('kNext').textContent = jobs.find(j => j.enabled)?.next || '—';
+    if (!jobs.length) {
+      document.getElementById('jobBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-3)">还没有定时任务</td></tr>`;
+      return;
+    }
+    document.getElementById('jobBody').innerHTML = jobs.map(j => `
+      <tr><td>${j.desc || '任务'}<div class="mono" style="color:var(--text-3);font-size:.72rem">${j.id}</div></td>
+      <td class="mono">${j.schedule}</td>
+      <td class="mono" style="color:var(--text-2);font-size:.76rem">${j.command}</td>
+      <td><span class="status ${j.enabled ? 'on' : 'off'}"><span class="dot"></span>${j.enabled ? '已启用' : '已停用'}</span></td>
+      <td style="color:var(--text-2);font-size:.76rem">${j.next}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn" onclick="act('${j.id}','toggle')">${j.enabled ? '停用' : '启用'}</button>
+        <button class="btn danger" onclick="act('${j.id}','delete')">删除</button>
+      </td></tr>
+    `).join('');
+  } catch (e) {
+    document.getElementById('jobBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-3)">加载失败：${e.message}</td></tr>`;
+  }
+}
+
+async function act(id, action) {
+  const label = action === 'delete' ? '删除' : (action === 'toggle' ? '切换状态' : action);
+  const ok = await bridge.confirm(`确认${label}定时任务？`, `${id} — 该操作经 schedule.manage 授权，写入审计日志。`);
+  if (!ok) return;
+  try {
+    const res = await fetch(bridge.api(`microapp/cron/jobs/${id}/${action}`), { method: 'POST' });
+    const data = await res.json();
+    if (data.ok === false) { bridge.toast(data.error || '操作失败', 'error'); return; }
+    bridge.toast(`任务已${label}`, 'success');
+    load();
+  } catch (e) { bridge.toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>

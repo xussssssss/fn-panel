@@ -1,0 +1,14 @@
+{
+  "id": "network",
+  "name": "网络信息",
+  "version": "v1.0.0",
+  "source": "official",
+  "capabilities": [
+    {
+      "name": "network.read",
+      "desc": "读取网卡、路由与 DNS 配置（只读）",
+      "risk": "low"
+    }
+  ],
+  "contract_version": 1
+}

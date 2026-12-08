@@ -29,19 +29,23 @@ fn-panel/
 │   │   ├── verify.py                    # 内置自检
 │   │   └── __main__.py                  # CLI 入口
 │   └── www/                             # 前端（无构建，ES Modules）
-│       ├── index.html                   # 7 视图高保真界面
+│       ├── index.html                   # 10 视图高保真界面
 │       ├── css/tokens.css               # 设计令牌 + 组件样式（深浅主题）
 │       ├── js/{api,store,ui,views,main}.js
-│       └── microapps/docker/            # 示范微应用前端
-├── microapps/docker/                    # 示范微应用源码（独立 .fpk 项目）
-│   ├── manifest / config_privilege.json / manifest_meta.json
-│   ├── app.py                           # 独立后端：HTTP/JSON 契约，contract_version=1
-│   ├── index.html / bridge.js           # 前端 + postMessage host bridge
+│       └── microapps/{docker,cron,wol,network}/  # 4 个微应用前端
+├── microapps/                           # 微应用源码（各自独立 .fpk 项目）
+│   ├── docker/                          # P1 示范：容器管理
+│   ├── cron/                            # P2：定时任务（schedule.manage）
+│   ├── wol/                             # P2：WOL 唤醒（wol.send）
+│   └── network/                         # P2：网络信息（network.read，只读）
+│       ├── manifest / config_privilege.json / manifest_meta.json
+│       ├── app.py                       # 独立后端：HTTP/JSON 契约，contract_version=1
+│       └── index.html / bridge.js       # 前端 + postMessage host bridge
 ├── tests/                               # pytest：权限矩阵 / 身份 / 采集 / 插件
 └── scripts/
     ├── make_icons.py                    # 标准库生成图标
-    ├── verify_ui.mjs / verify_microapp.mjs / verify_gateway.mjs  # Playwright 回归
-    └── verify_all.py                    # 一键验证入口
+    ├── verify_ui.mjs / verify_microapp.mjs / verify_gateway.mjs / verify_p2.mjs  # Playwright 回归
+    └── verify_all.py                    # 一键验证入口（8 组）
 ```
 
 ## 本地开发（Windows / 无 fnOS）
@@ -53,16 +57,21 @@ python -m app.server --port 8090
 # 浏览器打开 http://127.0.0.1:8090
 ```
 
-启动 Docker 示范微应用（可选，独立进程）：
+启动微应用后端（可选，各自独立进程；不启动时对应视图显示空态）：
 
 ```bash
-FNPANEL_DOCKER_MOCK=true python microapps/docker/app.py
+FNPANEL_DOCKER_MOCK=true  python microapps/docker/app.py   # 5801
+FNPANEL_CRON_MOCK=true    python microapps/cron/app.py     # 5802
+FNPANEL_WOL_MOCK=true     python microapps/wol/app.py      # 5803
+FNPANEL_NETWORK_MOCK=true python microapps/network/app.py  # 5804
 ```
+
+主程序经通用代理 `/api/microapp/{id}/{resource}` 聚合各微应用；`/api/containers` 为 Docker 兼容别名。
 
 ## 一键验证
 
 ```bash
-# 全量：fnOS 静态校验 + 自检 + pytest + UI 回归(20) + 微应用回归(6) + 网关模式回归(9)
+# 全量：fnOS 静态校验 + 自检 + pytest + UI 回归(20) + 微应用(6) + P2(15) + 网关(9)
 python scripts/verify_all.py
 
 # 快速：仅静态 + 自检 + pytest（不启浏览器）
@@ -75,7 +84,8 @@ python scripts/verify_all.py --quick
 python -m app.server --verify                 # 后端自检 10 项
 python -m pytest tests/ -q                    # 单测 17 项
 node scripts/verify_ui.mjs                    # UI 回归 20 项（需先启动 8090）
-node scripts/verify_microapp.mjs              # 微应用回归 6 项
+node scripts/verify_microapp.mjs              # Docker 微应用回归 6 项
+node scripts/verify_p2.mjs                    # P2 微应用回归 15 项（需先启动 8090+5802/5803/5804）
 node scripts/verify_gateway.mjs              # 网关前缀模式回归 9 项
 python C:/Users/Administrator/.workbuddy/skills/fnos-app-dev/scripts/check_fpk_project.py .
 ```
@@ -125,7 +135,10 @@ fnOS 统一网关把 `/app/fnpanel/...` 整段路径转发到 Unix Socket，后�
 | `FNPANEL_DEV_MODE` | 强制开发模式 | Windows 下自动开启 |
 | `FNPANEL_MOCK_DATA` | 使用演示数据 | Windows 下自动开启 |
 | `FNPANEL_PLUGIN_DEV_MODE` | 允许未验证来源插件 | false |
-| `FNPANEL_DOCKER_URL` | 微应用上游地址 | http://127.0.0.1:5801 |
+| `FNPANEL_DOCKER_URL` | Docker 微应用上游地址 | http://127.0.0.1:5801 |
+| `FNPANEL_CRON_URL` | 定时任务微应用上游地址 | http://127.0.0.1:5802 |
+| `FNPANEL_WOL_URL` | WOL 微应用上游地址 | http://127.0.0.1:5803 |
+| `FNPANEL_NETWORK_URL` | 网络信息微应用上游地址 | http://127.0.0.1:5804 |
 | `FNPANEL_GATEWAY_PREFIX` | 网关前缀（剥离转发路径 + 生成资源 base，须与 app/ui/config 的 gatewayPrefix 一致） | /app/fnpanel |
 | `FNPANEL_SESSION_SECRET` | 会话签名密钥（生产必须设置） | 进程内临时值 |
 

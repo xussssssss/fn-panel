@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOL 网络唤醒 · 微应用</title>
+<style>
+:root{--font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--r-sm:6px;--r-md:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body,system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif);font-size:.875rem;color:var(--text-1,#ddd);background:var(--surface-1,#1a1c20)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:16px}
+.kpi-label{font-size:.78rem;color:var(--text-3)}
+.kpi-val{font-family:var(--font-mono);font-size:1.5rem;font-weight:700;margin-top:8px}
+.kpi-sub{font-size:.72rem;color:var(--text-3);margin-top:5px}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.table{width:100%;border-collapse:collapse;font-size:.82rem}
+.table th{text-align:left;padding:11px 14px;color:var(--text-3);font-size:.72rem;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.table td{padding:12px 14px;border-bottom:1px solid var(--border-soft,rgba(140,170,220,.08))}
+.table tr:hover td{background:var(--surface-2)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.76rem}
+.status .dot{width:7px;height:7px;border-radius:50%}
+.status.on{color:var(--success)} .status.on .dot{background:var(--success)}
+.status.off{color:var(--text-3)} .status.off .dot{background:var(--text-disabled)}
+.mono{font-family:var(--font-mono)}
+.btn{padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font-size:.74rem;cursor:pointer}
+.btn:hover{border-color:var(--border-strong)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{padding:11px 14px;color:var(--text-3);font-size:.76rem;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">设备总数</div><div class="kpi-val" id="kTotal">—</div><div class="kpi-sub" id="kTotalSub">—</div></div>
+  <div class="kpi"><div class="kpi-label">在线</div><div class="kpi-val" id="kOnline">—</div><div class="kpi-sub">可直连设备</div></div>
+  <div class="kpi"><div class="kpi-label">可唤醒</div><div class="kpi-val" id="kWakeable">—</div><div class="kpi-sub">已配置 MAC</div></div>
+</div>
+<div class="panel">
+  <div class="note">WOL 通过 UDP 魔术包唤醒局域网设备；目标设备需在 BIOS/网卡开启 Wake-on-LAN，且主机与 NAS 同网段。</div>
+  <table class="table">
+  <thead><tr><th>设备</th><th>MAC 地址</th><th>IP</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+  <tbody id="devBody"></tbody>
+</table></div>
+<script src="bridge.js"></script>
+<script>
+const bridge = window.fnPanelBridge;
+bridge.ready();
+
+async function load() {
+  try {
+    const res = await fetch(bridge.api('microapp/wol/devices'));
+    const data = await res.json();
+    const devices = data.devices || [];
+    const online = devices.filter(d => d.online).length;
+    document.getElementById('kTotal').textContent = devices.length;
+    document.getElementById('kTotalSub').textContent = data.source === 'mock' ? '演示数据' : `来源 ${data.source}`;
+    document.getElementById('kOnline').textContent = online;
+    document.getElementById('kWakeable').textContent = devices.filter(d => d.mac && d.mac !== '—').length;
+    if (!devices.length) {
+      document.getElementById('devBody').innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--text-3)">还没有配置设备</td></tr>`;
+      return;
+    }
+    document.getElementById('devBody').innerHTML = devices.map(d => `
+      <tr><td>${d.name}</td>
+      <td class="mono">${d.mac}</td>
+      <td class="mono" style="color:var(--text-2)">${d.ip}</td>
+      <td><span class="status ${d.online ? 'on' : 'off'}"><span class="dot"></span>${d.online ? '在线' : '离线'}</span></td>
+      <td style="text-align:right"><button class="btn" onclick="wake('${d.mac}')" ${d.online ? 'disabled' : ''}>唤醒</button></td></tr>
+    `).join('');
+  } catch (e) {
+    document.getElementById('devBody').innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--text-3)">加载失败：${e.message}</td></tr>`;
+  }
+}
+
+async function wake(mac) {
+  const ok = await bridge.confirm('确认唤醒设备？', `${mac} — 该操作经 wol.send 授权，写入审计日志。`);
+  if (!ok) return;
+  try {
+    const res = await fetch(bridge.api(`microapp/wol/devices/${mac}/wake`), { method: 'POST' });
+    const data = await res.json();
+    if (data.ok === false) { bridge.toast(data.error || '唤醒失败', 'error'); return; }
+    bridge.toast(`已向 ${mac} 发送唤醒包`, 'success');
+  } catch (e) { bridge.toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>

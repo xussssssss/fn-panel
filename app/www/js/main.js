@@ -11,7 +11,8 @@ const $ = id => document.getElementById(id);
 
 const VIEW_NAMES = {
   overview: '资源概览', services: '服务管理', logs: '日志中心', plugins: '插件管理',
-  docker: 'Docker 容器', users: '用户管理', settings: '设置',
+  docker: 'Docker 容器', cron: '定时任务', wol: 'WOL 唤醒', network: '网络信息',
+  users: '用户管理', settings: '设置',
 };
 
 async function loadLogs() {
@@ -151,22 +152,24 @@ function collectTokens() {
 }
 
 function bindBridge() {
-  const frame = $('dockerFrame');
+  // 通用微应用 bridge：从消息来源识别具体 iframe，多个微应用共用一套通信逻辑
+  const reply = (source, msg) => source?.postMessage({ __fnpanel: true, ...msg }, '*');
   window.addEventListener('message', e => {
     const d = e.data;
     if (!d || !d.__fnpanel) return;
+    const source = e.source;
     if (d.type === 'ready') {
       const tokens = collectTokens();
       // apiBase：把浏览器对相对路径的解析结果交给微应用，网关/本地模式通用
       const apiBase = new URL('api/', document.baseURI).pathname;
-      frame?.contentWindow?.postMessage({ __fnpanel: true, type: 'theme', payload: tokens, apiBase }, '*');
+      reply(source, { type: 'theme', payload: tokens, apiBase });
       // iframe 可能尚未完成首次绘制，补发一次确保令牌落地
-      setTimeout(() => frame?.contentWindow?.postMessage({ __fnpanel: true, type: 'theme', payload: tokens, apiBase }, '*'), 300);
+      setTimeout(() => reply(source, { type: 'theme', payload: tokens, apiBase }), 300);
     } else if (d.type === 'toast') {
       toast(d.payload.msg, d.payload.type);
     } else if (d.type === 'confirm') {
-      confirmAction(d.payload.title, d.payload.desc, '该操作来自独立微应用，经能力授权并写入审计。', () => {
-        frame?.contentWindow?.postMessage({ __fnpanel: true, type: 'confirmResult', id: d.id, payload: { ok: true } }, '*');
+      confirmAction(d.payload.title, d.payload.desc, d.payload.note || '该操作来自独立微应用，经能力授权并写入审计。', () => {
+        reply(source, { type: 'confirmResult', id: d.id, payload: { ok: true } });
       });
     }
   });

@@ -1,0 +1,7 @@
+{
+  "defaults": {
+    "run-as": "package"
+  },
+  "username": "fnpanel_cron_user",
+  "groupname": "fnpanel_cron_group"
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络信息 · 微应用</title>
+<style>
+:root{--font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--r-sm:6px;--r-md:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body,system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif);font-size:.875rem;color:var(--text-1,#ddd);background:var(--surface-1,#1a1c20)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:16px}
+.kpi-label{font-size:.78rem;color:var(--text-3)}
+.kpi-val{font-family:var(--font-mono);font-size:1.35rem;font-weight:700;margin-top:8px;word-break:break-all}
+.kpi-sub{font-size:.72rem;color:var(--text-3);margin-top:5px}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;margin-bottom:16px}
+.panel h3{font-size:.8rem;font-weight:600;padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text-2)}
+.table{width:100%;border-collapse:collapse;font-size:.82rem}
+.table th{text-align:left;padding:11px 14px;color:var(--text-3);font-size:.72rem;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.table td{padding:12px 14px;border-bottom:1px solid var(--border-soft,rgba(140,170,220,.08))}
+.table tr:hover td{background:var(--surface-2)}
+.mono{font-family:var(--font-mono)}
+.chips{padding:14px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:var(--font-mono);font-size:.78rem;padding:6px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">主机名</div><div class="kpi-val" id="kHost">—</div><div class="kpi-sub" id="kSource">—</div></div>
+  <div class="kpi"><div class="kpi-label">网卡数</div><div class="kpi-val" id="kIfaces">—</div><div class="kpi-sub">含虚拟网卡</div></div>
+  <div class="kpi"><div class="kpi-label">DNS 服务器</div><div class="kpi-val" id="kDns">—</div><div class="kpi-sub">系统解析配置</div></div>
+</div>
+<div class="panel">
+  <h3>网络接口</h3>
+  <table class="table">
+  <thead><tr><th>接口</th><th>IP 地址</th><th>子网掩码</th><th>MAC</th><th>接收</th><th>发送</th></tr></thead>
+  <tbody id="ifBody"></tbody>
+</table></div>
+<div class="panel">
+  <h3>路由表</h3>
+  <table class="table">
+  <thead><tr><th>目标网段</th><th>网关</th><th>接口</th></tr></thead>
+  <tbody id="routeBody"></tbody>
+</table></div>
+<script src="bridge.js"></script>
+<script>
+const bridge = window.fnPanelBridge;
+bridge.ready();
+
+async function load() {
+  try {
+    const res = await fetch(bridge.api('microapp/network/interfaces'));
+    const data = await res.json();
+    const ifaces = data.interfaces || [], routes = data.routes || [], dns = data.dns || [];
+    document.getElementById('kHost').textContent = data.hostname || '—';
+    document.getElementById('kSource').textContent = data.source === 'mock' ? '演示数据' : `来源 ${data.source}`;
+    document.getElementById('kIfaces').textContent = ifaces.length;
+    document.getElementById('kDns').textContent = dns[0] || '—';
+    document.getElementById('ifBody').innerHTML = ifaces.map(i => `
+      <tr><td class="mono">${i.name}</td><td class="mono">${i.ip}</td>
+      <td class="mono" style="color:var(--text-3)">${i.mask}</td><td class="mono" style="color:var(--text-3)">${i.mac}</td>
+      <td class="mono">${i.rx}</td><td class="mono">${i.tx}</td></tr>
+    `).join('');
+    document.getElementById('routeBody').innerHTML = routes.map(r => `
+      <tr><td class="mono">${r.dest}</td><td class="mono">${r.gateway}</td><td class="mono">${r.iface}</td></tr>
+    `).join('') || `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-3)">无路由数据</td></tr>`;
+  } catch (e) {
+    document.getElementById('ifBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-3)">加载失败：${e.message}</td></tr>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "id": "cron",
+  "name": "定时任务",
+  "version": "v1.0.0",
+  "source": "official",
+  "capabilities": [
+    {
+      "name": "schedule.read",
+      "desc": "读取定时任务列表",
+      "risk": "low"
+    },
+    {
+      "name": "schedule.manage",
+      "desc": "启用、停用与删除定时任务",
+      "risk": "high"
+    }
+  ],
+  "contract_version": 1
+}

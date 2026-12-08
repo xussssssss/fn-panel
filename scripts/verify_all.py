@@ -71,18 +71,28 @@ def main() -> int:
     results.append(("pytest 单测", run("pytest 单测", [sys.executable, "-m", "pytest", "tests/", "-q"])))
 
     if not args.quick:
-        # 启动主程序与微应用
-        kill_port(8090)
-        kill_port(5801)
+        # 启动主程序与全部微应用（Docker + P2 三个）
+        ports = [8090, 5801, 5802, 5803, 5804]
+        for port in ports:
+            kill_port(port)
         env_main = os.environ.copy()
         main_log = open(ROOT / "verify-main.log", "w", encoding="utf-8")
-        micro_log = open(ROOT / "verify-micro.log", "w", encoding="utf-8")
-        p1 = subprocess.Popen([sys.executable, "-u", "-m", "app.server", "--port", "8090"],
-                              cwd=str(ROOT), stdout=main_log, stderr=subprocess.STDOUT, env=env_main)
-        env_micro = os.environ.copy()
-        env_micro["FNPANEL_DOCKER_MOCK"] = "true"
-        p2 = subprocess.Popen([sys.executable, "-u", "microapps/docker/app.py"],
-                              cwd=str(ROOT), stdout=micro_log, stderr=subprocess.STDOUT, env=env_micro)
+        procs = [subprocess.Popen([sys.executable, "-u", "-m", "app.server", "--port", "8090"],
+                                  cwd=str(ROOT), stdout=main_log, stderr=subprocess.STDOUT, env=env_main)]
+        micro_specs = [
+            ("docker", "FNPANEL_DOCKER_MOCK"),
+            ("cron", "FNPANEL_CRON_MOCK"),
+            ("wol", "FNPANEL_WOL_MOCK"),
+            ("network", "FNPANEL_NETWORK_MOCK"),
+        ]
+        micro_logs = []
+        for app_id, env_key in micro_specs:
+            env_micro = os.environ.copy()
+            env_micro[env_key] = "true"
+            log = open(ROOT / f"verify-{app_id}.log", "w", encoding="utf-8")
+            micro_logs.append(log)
+            procs.append(subprocess.Popen([sys.executable, "-u", f"microapps/{app_id}/app.py"],
+                                          cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, env=env_micro))
         try:
             if not wait_http(f"{BASE}/api/health"):
                 print("\n>>> 服务启动失败")
@@ -91,12 +101,14 @@ def main() -> int:
                 results.append(("服务启动", True))
                 results.append(("UI 回归 (20 项)", run("UI 回归", ["node", "scripts/verify_ui.mjs"])))
                 results.append(("微应用回归 (6 项)", run("微应用回归", ["node", "scripts/verify_microapp.mjs"])))
+                results.append(("P2 微应用回归 (15 项)", run("P2 微应用回归", ["node", "scripts/verify_p2.mjs"])))
                 results.append(("网关模式回归 (9 项)", run("网关模式回归", ["node", "scripts/verify_gateway.mjs"])))
         finally:
-            p1.terminate()
-            p2.terminate()
+            for proc in procs:
+                proc.terminate()
             main_log.close()
-            micro_log.close()
+            for log in micro_logs:
+                log.close()
 
     print("\n" + "=" * 64)
     passed = sum(1 for _, ok in results if ok)

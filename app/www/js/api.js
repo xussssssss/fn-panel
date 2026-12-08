@@ -46,4 +46,9 @@ export const api = {
   settings: () => request('api/settings'),
   saveSettings: (data) => request('api/settings', { method: 'POST', body: JSON.stringify(data) }),
   stream: () => new EventSource('api/stream'),
+  // P2 微应用通用契约：GET 读取资源，POST 执行动作
+  microapp: (appId, resource, action = '') =>
+    request(`api/microapp/${appId}/${resource}${action ? '/' + action : ''}`),
+  microappAction: (appId, resource, action) =>
+    request(`api/microapp/${appId}/${resource}/${action}`, { method: 'POST', body: '{}' }),
 };
