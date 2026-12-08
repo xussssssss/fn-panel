@@ -21,7 +21,5 @@ data/*.db-wal
 # 交付给本机使用的 SSH 公钥副本，不入库
 github_ssh_key.pub
 
-# 本地设计与规划文档，仅保留在working copy，不上传到远端
-fn-panel-ui-prototype.html
-飞牛NAS运维面板-0到1产品规划.md
-飞牛NAS运维面板-UI设计方案.md
+# 本地设计与规划文档目录，仅保留在工作区，不上传到远端
+doc/
