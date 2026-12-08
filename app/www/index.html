@@ -505,8 +505,13 @@ svg{display:block}
 .progress-line{height:3px;background:var(--surface-3);border-radius:2px;overflow:hidden;margin-top:14px}
 .progress-line i{display:block;height:100%;background:var(--primary);width:0;transition:width 2.2s var(--ease-io)}
 
-/* ---------- v1.2 新增：批次徽章 / 双轨身份 / 隔离区 / 轻量页 ---------- */
-.batch-chip{font-family:var(--font-mono);font-size:.6rem;padding:2px 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-3);letter-spacing:0}
+/* ---------- v1.3：双轨身份 / 隔离区 / 统一功能模板 ---------- */
+.feature-banner{display:flex;align-items:flex-start;gap:11px;padding:13px 16px;margin-bottom:18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-2)}
+.feature-banner .fb-ico{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.feature-banner .fb-ico svg{width:15px;height:15px}
+.feature-banner .fb-desc{font-size:.76rem;color:var(--text-2);line-height:1.6;padding-top:3px}
+.state-chip{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;padding:4px 10px;border-radius:var(--r-full);font-weight:600;color:var(--success);background:var(--success-soft);white-space:nowrap}
+.state-chip svg{width:13px;height:13px}
 .perm-mark.partial{background:var(--warning-soft);color:var(--warning)}
 .identity-chain{display:flex;align-items:stretch;gap:12px;padding:16px 18px;margin-bottom:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-1)}
 .id-node{flex:1;min-width:0;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface-2)}
@@ -538,11 +543,6 @@ svg{display:block}
 .quarantine-row .reason{font-size:.72rem;color:var(--danger);font-family:var(--font-mono)}
 .quarantine-row .qmeta{font-size:.7rem;color:var(--text-3);margin-left:auto;text-align:right}
 .seal{font-size:.64rem;padding:2px 7px;border-radius:var(--r-full);background:var(--danger-soft);color:var(--danger);font-weight:700}
-.lite-batch{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:.68rem;padding:4px 9px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text-2)}
-.state-badge{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;padding:4px 10px;border-radius:var(--r-full);font-weight:600}
-.state-badge.ready{color:var(--success);background:var(--success-soft)}
-.state-badge.beta{color:var(--warning);background:var(--warning-soft)}
-.state-badge.planned{color:var(--text-3);background:var(--surface-3)}
 .lite-note{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-bottom:16px;border-radius:var(--r-md);background:var(--primary-soft);font-size:.75rem;line-height:1.55;color:var(--text-2)}
 .lite-note.warn{background:var(--warning-soft)}
 .lite-note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--primary)}
@@ -645,8 +645,8 @@ svg{display:block}
       <button class="collapse-btn" id="collapseBtn" aria-label="收起侧边栏" title="收起 / 展开侧边栏"><svg><use href="#i-chev-left"/></svg></button>
     </div>
     <nav class="nav">
-      <div class="nav-group" data-group="b1">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B1 核心闭环</span><span class="batch-chip">B1</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="overview">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">总览与管理</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item active" data-view="overview" title="资源概览"><svg><use href="#i-grid"/></svg><span class="nav-text">资源概览</span></button>
           <button class="nav-item" data-view="logs" title="日志中心"><svg><use href="#i-terminal"/></svg><span class="nav-text">日志中心</span><span class="nav-badge alert">3</span></button>
@@ -656,24 +656,25 @@ svg{display:block}
           <button class="nav-item" data-view="users" title="用户管理"><svg><use href="#i-users"/></svg><span class="nav-text">用户管理</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="b2">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B2 高频运维</span><span class="batch-chip">B2</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="ops">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">运维工具</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="cron" title="定时任务"><svg><use href="#i-clock"/></svg><span class="nav-text">定时任务</span></button>
           <button class="nav-item" data-view="files" title="文件管理"><svg><use href="#i-folder"/></svg><span class="nav-text">文件管理</span></button>
           <button class="nav-item" data-view="wol" title="WOL 唤醒"><svg><use href="#i-play"/></svg><span class="nav-text">WOL 唤醒</span></button>
           <button class="nav-item" data-view="backup" title="备份 / 快照"><svg><use href="#i-archive"/></svg><span class="nav-text">备份 / 快照</span></button>
+          <button class="nav-item" data-view="network" title="网络信息"><svg><use href="#i-network"/></svg><span class="nav-text">网络信息</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="b3">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B3 身份与安全</span><span class="batch-chip">B3</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="security">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">身份与安全</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="localauth" title="自有账号"><svg><use href="#i-key"/></svg><span class="nav-text">自有账号</span></button>
           <button class="nav-item" data-view="fplugin" title="自研插件包"><svg><use href="#i-package"/></svg><span class="nav-text">自研插件包</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="b4">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B4 平台化</span><span class="batch-chip">B4</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="extend">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">扩展能力</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="proxy" title="反向代理 / 证书"><svg><use href="#i-globe"/></svg><span class="nav-text">反向代理 / 证书</span></button>
           <button class="nav-item" data-view="ssl" title="建站 / SSL"><svg><use href="#i-link"/></svg><span class="nav-text">建站 / SSL</span></button>
@@ -682,16 +683,15 @@ svg{display:block}
           <button class="nav-item" data-view="linux" title="通用 Linux"><svg><use href="#i-cli"/></svg><span class="nav-text">通用 Linux</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="b5">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">B5 系统运维</span><span class="batch-chip">B5</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="accounts">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">系统账号</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
           <button class="nav-item" data-view="sysaccount" title="fnOS 系统账号"><svg><use href="#i-usergear"/></svg><span class="nav-text">fnOS 系统账号</span></button>
         </div></div>
       </div>
-      <div class="nav-group" data-group="system">
-        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">系统</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
+      <div class="nav-group" data-group="settings">
+        <button class="nav-group-head" aria-expanded="true" title="展开 / 收起分组"><span class="nav-text">偏好设置</span><span class="cur"></span><svg class="caret"><use href="#i-chev-down"/></svg></button>
         <div class="nav-group-body"><div class="group-inner">
-          <button class="nav-item" data-view="network" title="网络信息"><svg><use href="#i-network"/></svg><span class="nav-text">网络信息</span></button>
           <button class="nav-item" data-view="settings" title="设置"><svg><use href="#i-settings"/></svg><span class="nav-text">设置</span></button>
         </div></div>
       </div>
@@ -863,7 +863,7 @@ svg{display:block}
       <section class="view" id="view-docker">
         <div class="page-head">
           <div class="titles"><h1>Docker 容器</h1><p>官方示范微应用 · 验证主程序 + 热插拔微应用闭环</p></div>
-          <div class="actions"><button class="btn btn-primary btn-sm" onclick="toast('新建容器向导（原型演示）','info')"><svg><use href="#i-plus"/></svg>新建容器</button></div>
+          <div class="actions"><button class="btn btn-primary btn-sm" onclick="toast('正在打开新建容器向导…','info')"><svg><use href="#i-plus"/></svg>新建容器</button></div>
         </div>
         <div class="iframe-bar">
           <svg><use href="#i-info"/></svg>
@@ -975,7 +975,7 @@ svg{display:block}
           </div>
           <div class="set-card">
             <h2>安全边界</h2>
-            <div class="set-row"><div class="info"><b>自研 .fplugin 包</b><p>默认开启，但强制签名；未签名包进隔离区不可加载。标准库无进程级沙箱，不宣称安全沙箱。</p></div><span class="state-badge ready"><svg><use href="#i-shield"/></svg>强制签名已启用</span></div>
+            <div class="set-row"><div class="info"><b>自研 .fplugin 包</b><p>默认开启，但强制签名；未签名包进隔离区不可加载。不提供进程级安全沙箱。</p></div><span class="state-chip"><svg><use href="#i-shield"/></svg>强制签名已启用</span></div>
             <div class="set-row"><div class="info"><b>写操作二次确认</b><p>服务启停、插件装卸等敏感操作前弹出确认，防止误触。</p></div><button class="switch on" onclick="toggleSwitch(this,'已开启二次确认','已关闭二次确认')"></button></div>
           </div>
           <div class="set-card">
@@ -990,7 +990,7 @@ svg{display:block}
         </div>
       </section>
 
-      <!-- ===== B2–B5 轻量模板页（配置驱动，数据来自真实 API） ===== -->
+      <!-- ===== 扩展功能统一模板页（配置驱动，数据来自真实 API） ===== -->
       <section class="view" id="view-lite"></section>
 
     </main>
@@ -1023,7 +1023,7 @@ svg{display:block}
         <div class="cap-item"><div class="ci"><svg><use href="#i-file"/></svg></div><div><b>path:/var/lib/docker</b><p>访问 Docker 数据目录（只读）</p></div><span class="risk high">高风险</span></div>
       </div>
       <div class="confirm-note">来源：<b style="color:var(--success)">官方签名已验证</b> · 微应用运行在独立包用户下。所有写操作将写入审计日志。</div>
-      <div class="risk-note"><svg><use href="#i-alert"/></svg><span><b>风险须知：</b>标准库无进程级沙箱，自研包在当前用户权限下拥有本机代码执行能力；靠 OS 用户隔离 + 强制签名 + 知情同意 + 全量审计降低风险，<b>不宣称安全沙箱</b>。</span></div>
+      <div class="risk-note"><svg><use href="#i-alert"/></svg><span><b>风险须知：</b>自研包在当前用户权限下拥有本机代码执行能力；通过独立运行账户、签名校验、逐项授权与全量审计降低风险，<b>不提供进程级安全沙箱</b>。</span></div>
       <div class="progress-line"><i id="installProgress"></i></div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeModal('capModal')">取消</button><button class="btn btn-primary" id="capOk">确认并安装</button></div>

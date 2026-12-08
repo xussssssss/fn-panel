@@ -1,9 +1,9 @@
 # 飞牛 NAS 运维面板（fnPanel）
 
-按《飞牛 NAS 运维面板-0→1 产品规划 v0.4》与《UI 设计方案 v1.2》落地。
+按《飞牛 NAS 运维面板-0→1 产品规划 v0.4》与《UI 设计方案 v1.3 正式版》落地。
 **后端仅 Python 标准库、前端原生 ES Modules、SQLite WAL、零 pip 运行时依赖**，以 `.fpk` 安装为前提，兼容通用 Linux。
 
-v0.4 范围：B1 核心闭环（高保真）+ B2–B5 共 10 个轻量页（定时任务/WOL 使用真实微应用页面），按交付批次串行推进；批次 4 的多主机、建站、付费为低置信度假门验证项。
+v0.4 范围：规划中的 18 项功能全部纳入统一面板。界面按业务语义分为六组（总览与管理 / 运维工具 / 身份与安全 / 扩展能力 / 系统账号 / 偏好设置）；核心管理页做深度交互，12 项扩展功能用统一功能模板（功能说明条 + 边界提示 + KPI + 表格/空状态），定时任务与 WOL 复用真实微应用页面。界面不展示内部批次或研发状态。
 
 ## 目录结构
 
@@ -29,7 +29,7 @@ fn-panel/
 │   │   ├── server.py                    # HTTP 路由 + 静态 + API + 微应用代理
 │   │   └── verify.py                    # 内置自检（18 项）
 │   └── www/                             # 前端（无构建，ES Modules）
-│       ├── index.html                   # B1–B5 分组侧栏 + 高保真页 + 轻量模板容器
+│       ├── index.html                   # 六组语义侧栏 + 高保真页 + 统一功能模板容器
 │       ├── css/tokens.css               # 设计令牌（深浅主题）
 │       ├── js/{api,store,ui,views,main}.js
 │       └── microapps/{docker,cron,wol,network}/  # 4 个微应用前端
@@ -64,7 +64,7 @@ FNPANEL_NETWORK_MOCK=true python microapps/network/app.py  # 5804
 ## 一键验证
 
 ```bash
-# 全量：静态校验 + 自检 + pytest + UI(33) + Docker(6) + P2(15) + 网关(9)
+# 全量：静态校验 + 自检 + pytest + UI(37) + Docker(6) + P2(15) + 网关(9)
 python scripts/verify_all.py
 
 # 快速：仅静态 + 自检 + pytest（不启浏览器）
@@ -76,7 +76,7 @@ python scripts/verify_all.py --quick
 ```bash
 python -m app.server --verify                 # 后端自检 18 项
 python -m pytest tests/ -q                    # 单测 29 项
-node scripts/verify_ui.mjs                    # UI 回归 33 项
+node scripts/verify_ui.mjs                    # UI 回归 37 项
 node scripts/verify_microapp.mjs              # Docker 微应用回归 6 项
 node scripts/verify_p2.mjs                    # P2 微应用回归 15 项
 node scripts/verify_gateway.mjs              # 网关前缀模式回归 9 项

@@ -86,7 +86,7 @@ function bindEvents() {
   $('collapseBtn')?.addEventListener('click', toggleSidebar);
   $('menuBtn')?.addEventListener('click', () => document.querySelector('.sidebar')?.classList.toggle('open'));
   $('themeBtn')?.addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
-  $('notifBtn')?.addEventListener('click', () => toast('通知铃铛（原型交互）', 'info'));
+  $('notifBtn')?.addEventListener('click', () => toast('暂无新通知', 'info'));
 
   // 暴露给内联 onclick 使用（原型的关闭弹窗调用）
   window.closeModal = closeModal;

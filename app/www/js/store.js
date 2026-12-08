@@ -13,13 +13,13 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 存储不可用时静默降级 */ }
 }
 
-const DEFAULT_GROUPS = { b1: true, b2: true, b3: true, b4: true, b5: true, system: true };
+const DEFAULT_GROUPS = { overview: true, ops: true, security: true, extend: true, accounts: true, settings: true };
 
 export const state = {
   view: 'overview',
   theme: load(LS.theme, 'dark'),
   collapsed: load(LS.sidebar, false),
-  // v1.2：旧的 monitor/manage/app 分组键被忽略，新键默认展开，保证升级后导航不消失
+  // v1.3：旧分组键（b1–b5/system）被忽略，新键默认展开，保证升级后导航不消失
   groups: { ...DEFAULT_GROUPS, ...load(LS.groups, {}) },
   data: { metrics: null, services: null, logs: null, plugins: null, users: null, matrix: null, audit: null },
   svcFilter: 'all',

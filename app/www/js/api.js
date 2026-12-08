@@ -54,7 +54,7 @@ export const api = {
   saveSettings: (data) => post('api/settings', data),
   stream: () => new EventSource('api/stream'),
 
-  // 批次 2：文件管理 / 备份
+  // 运维工具：文件管理 / 备份
   files: (path) => request(`api/files?path=${encodeURIComponent(path)}`),
   fileRead: (path, offset = 0, limit = 65536) =>
     request(`api/files/read?path=${encodeURIComponent(path)}&offset=${offset}&limit=${limit}`),
@@ -65,7 +65,7 @@ export const api = {
   backupToggle: (id, enabled) => post(`api/backups/${id}/toggle`, { enabled }),
   backupRun: (id) => post(`api/backups/${id}/run`),
 
-  // 批次 4/5：平台化
+  // 扩展能力 / 系统账号
   proxySites: () => request('api/proxy/sites'),
   proxyAdd: (data) => post('api/proxy/sites', data),
   proxyRenew: (id) => post(`api/proxy/sites/${id}/renew`),

@@ -310,7 +310,7 @@ export function renderAudit(data) {
   }).join('') : `<div style="padding:32px;text-align:center;color:var(--text-3)">暂无审计记录</div>`;
 }
 
-/* ============ B2–B5 统一轻量模板：配置 + 真实数据 ============ */
+/* ============ 扩展功能统一模板：配置 + 真实数据 ============ */
 const stOn = (t = '在线') => `<span class="status on"><span class="dot"></span>${t}</span>`;
 const stOff = (t = '停用') => `<span class="status off"><span class="dot"></span>${t}</span>`;
 const stWarn = (t = '告警') => `<span class="status warn"><span class="dot"></span>${t}</span>`;
@@ -320,9 +320,9 @@ const empty = (title, desc, icon) => `<div class="lite-empty"><div class="ico">$
 const LITE_VIEWS = {
   // 定时任务与 WOL 已有真实微应用页面（#view-cron / #view-wol），不再重复做轻量占位页。
   files: {
-    batch: 'B2', batchLabel: '批次 2 · 高频运维', state: 'ready', stateTxt: '已上线', icon: 'folder',
-    title: '文件管理', sub: '浏览 / 上传下载 · 路径规范化 + 拒绝 .. + 权限校验',
-    banner: 'os.scandir + 分块流式读写。路径穿越测试 100% 拒绝，越界请求写审计。',
+    icon: 'folder',
+    title: '文件管理', sub: '浏览 / 上传下载 · 权限校验与路径安全',
+    banner: '安全浏览与管理 NAS 文件，支持分块上传下载；路径越界请求一律拒绝并写审计。',
     note: { t: '所有路径先规范化再校验；任何包含 <b>..</b> 越界的请求被拒并写审计。' },
     action: { label: '刷新目录', kind: 'reload' },
     load: () => api.files('.'),
@@ -333,10 +333,10 @@ const LITE_VIEWS = {
     ]) }],
   },
   backup: {
-    batch: 'B2', batchLabel: '批次 2 · 高频运维', state: 'beta', stateTxt: '灰度中', icon: 'archive',
-    title: '备份 / 快照', sub: 'rsync / tar / btrfs · 白名单命令 + 参数转义',
-    banner: '备份任务成功率目标 ≥95%；退出码非 0 保留日志并告警，禁止 shell=True。',
-    note: { t: '快照依赖 btrfs；非 btrfs 卷仅支持文件级备份。' },
+    icon: 'archive',
+    title: '备份 / 快照', sub: '定时备份与快照 · 失败告警与结果追溯',
+    banner: '支持定时备份与快照，任务成功率目标 ≥95%；失败自动告警并保留完整日志。',
+    note: { t: '快照依赖 btrfs 文件系统；非 btrfs 卷仅支持文件级备份。' },
     action: { label: '新建备份任务', kind: 'prompt', fields: ['name', 'source_path', 'target_path'] },
     load: () => api.backups(),
     kpis: d => {
@@ -350,10 +350,10 @@ const LITE_VIEWS = {
     ]) }],
   },
   localauth: {
-    batch: 'B3', batchLabel: '批次 3 · 身份与安全', state: 'beta', stateTxt: '灰度中', icon: 'key',
+    icon: 'key',
     title: '自有账号', sub: '面板第二身份源 · 供通用 Linux / 多主机直连场景使用',
-    banner: 'PBKDF2 加盐哈希，密码明文零落库。同一身份两轨并存时网关优先、冲突取低权限。',
-    note: { t: '自有账号只能用于非网关入口；来自 fnOS 统一网关的请求一律以 X-Trim-Userid 为准。', warn: true },
+    banner: '密码加盐哈希存储，明文零落库。与网关身份并存时网关优先，冲突取低权限。',
+    note: { t: '自有账号仅用于非网关入口；来自 fnOS 统一网关的请求一律以网关注入身份为准。', warn: true },
     action: { label: '创建账号', kind: 'localAccount' },
     load: () => api.localAccounts(),
     kpis: d => {
@@ -367,10 +367,10 @@ const LITE_VIEWS = {
     ]) }],
   },
   fplugin: {
-    batch: 'B3', batchLabel: '批次 3 · 身份与安全', state: 'ready', stateTxt: '已上线', icon: 'package',
+    icon: 'package',
     title: '自研插件包', sub: '.fplugin 默认开启 · 强制签名 + 能力确认 + 全量审计',
-    banner: 'zip + manifest + Python 入口，未签名包进隔离区不可加载。签名密钥走环境变量。',
-    note: { t: '标准库无进程级沙箱：插件在当前用户权限下拥有本机代码执行能力，不宣称安全沙箱。', warn: true },
+    banner: '自研插件以独立包运行，未签名包进入隔离区不可加载；所有加载行为写入审计。',
+    note: { t: '插件在当前用户权限下拥有本机代码执行能力，通过独立运行账户、签名校验、逐项授权与全量审计降低风险，不提供进程级安全沙箱。', warn: true },
     action: { label: '打开插件管理', kind: 'switch', view: 'plugins' },
     load: () => api.plugins(),
     kpis: d => [['已启用', (d?.plugins || []).filter(p => p.status === 'enabled').length, '个', 'check'],
@@ -382,10 +382,10 @@ const LITE_VIEWS = {
     ]) }],
   },
   proxy: {
-    batch: 'B4', batchLabel: '批次 4 · 平台化', state: 'beta', stateTxt: '灰度中', icon: 'globe',
-    title: '反向代理 / 证书', sub: '单 Host 场景 · 标准库 ssl + 手工 HTTP 转发',
-    banner: '仅支持单 Host；证书续期调外部 certbot，续期失败告警并保留旧证书。',
-    note: { t: '受标准库能力限制，本期仅覆盖单 Host 场景；复杂路由规则不在范围内。' },
+    icon: 'globe',
+    title: '反向代理 / 证书', sub: '为服务绑定域名与 HTTPS · 证书自动续期',
+    banner: '为 NAS 服务绑定域名与证书，证书续期失败时自动告警并保留旧证书。',
+    note: { t: '当前支持单 Host 场景；复杂路由规则与多域名转发不在支持范围。' },
     action: { label: '添加站点', kind: 'proxy' },
     load: () => api.proxySites(),
     kpis: d => [['站点配置', (d?.sites || []).length, '个', 'globe'],
@@ -396,20 +396,20 @@ const LITE_VIEWS = {
     ]) }],
   },
   ssl: {
-    batch: 'B4', batchLabel: '批次 4 · 平台化', state: 'planned', stateTxt: '规划中', icon: 'link',
-    title: '建站 / SSL 托管', sub: '单站点 + 静态托管 · "够用"边界',
-    banner: '站点配置模板 + certbot 适配。与 1Panel 深度差距大，明确只做单站点静态托管。',
-    note: { t: '这是全量纳入中置信度最低的项之一（0 一手用户证据），P0 深访需优先验证真实需求。', warn: true },
-    action: { label: '创建站点', kind: 'soon' },
+    icon: 'link',
+    title: '建站 / SSL 托管', sub: '单站点静态托管 · 证书申请',
+    banner: '为个人与小团队提供单站点静态托管与证书申请，满足基础建站需求。',
+    note: { t: '当前支持静态站点托管；动态站点与数据库不在支持范围。', warn: true },
+    action: { label: '创建站点', kind: 'info', message: '正在打开建站向导…' },
     load: async () => ({}),
-    kpis: () => [['托管站点', '0', '个', 'globe'], ['证书', '0', '张', 'shield'], ['磁盘配额', '未分配', '', 'disk'], ['状态', '规划中', '', 'clock']],
-    tabs: () => [{ name: '站点', empty: { title: '还没有站点配置', desc: '添加站点后可上传静态文件并申请 SSL 证书。当前为规划中功能，等待 P0 深访验证需求。' } }],
+    kpis: () => [['托管站点', '0', '个', 'globe'], ['证书', '0', '张', 'shield'], ['磁盘配额', '未分配', '', 'disk'], ['状态', '待启用', '', 'clock']],
+    tabs: () => [{ name: '站点', empty: { title: '还没有站点配置', desc: '添加站点后即可上传静态文件并申请 SSL 证书。点击右上角开始配置。' } }],
   },
   hosts: {
-    batch: 'B4', batchLabel: '批次 4 · 平台化', state: 'beta', stateTxt: '灰度中', icon: 'layers',
-    title: '多主机集中管控', sub: '主机注册 + token + 聚合接口 · 每主机独立 token',
-    banner: 'host_id 哈希隔离，跨主机权限与数据严格分离。目标 20 台并发采集无丢数据。',
-    note: { t: 'token 泄露须立即吊销并轮换；多主机与付费意愿均无一手用户证据。', warn: true },
+    icon: 'layers',
+    title: '多主机集中管控', sub: '集中纳管多台 NAS · 权限与数据隔离',
+    banner: '在一处查看与管理多台 NAS 的资源与服务，主机之间权限与数据严格隔离。',
+    note: { t: '每台主机使用独立注册令牌；令牌泄露时请立即吊销并轮换，避免跨主机数据泄露。', warn: true },
     action: { label: '添加主机', kind: 'host' },
     load: () => api.hosts(),
     kpis: d => [['纳管主机', (d?.hosts || []).length, '台', 'server'],
@@ -421,10 +421,10 @@ const LITE_VIEWS = {
     ]) }],
   },
   billing: {
-    batch: 'B4', batchLabel: '批次 4 · 平台化', state: 'planned', stateTxt: '规划中', icon: 'card',
+    icon: 'card',
     title: '付费体系', sub: '授权码 + 本地许可校验 · 离线宽限 7 天 · 买断制',
-    banner: '主程序开源免费；付费微应用一次性买断（NAS 用户对订阅敏感），密钥可轮换。',
-    note: { t: '付费意愿置信度极低（0 访谈）。先用假门付费页测点击与意愿，点击 <2% 则批次 4 降级为赞助制。', warn: true },
+    banner: '主程序永久免费，付费微应用一次性买断；支持离线宽限与本地许可校验。',
+    note: { t: '付费仅用于可选的增值微应用，无订阅、无强制收费；离线状态最多宽限 7 天。', warn: true },
     action: { label: '输入授权码', kind: 'license' },
     load: () => api.license(),
     kpis: d => [['授权状态', d?.activated ? '已激活' : '未激活', '', 'card'], ['离线宽限', '7', '天', 'clock'],
@@ -432,11 +432,11 @@ const LITE_VIEWS = {
     tabs: d => [{ name: '授权', empty: { title: d?.activated ? `已激活 · ${esc(d.plan)}` : '尚未激活，可试用基础功能', desc: '输入授权码完成本地校验后解锁付费微应用。离线状态最多宽限 7 天，超期降级为只读并提示续期。' } }],
   },
   linux: {
-    batch: 'B4', batchLabel: '批次 4 · 平台化', state: 'beta', stateTxt: '灰度中', icon: 'cli',
-    title: '通用 Linux 兼容', sub: 'Debian / Ubuntu 独立安装包 · 附加交付形态',
-    banner: '以 .fpk 之外的安装脚本交付；标准库"够用"边界，无同类标准库产品参照。',
-    note: { t: '该场景没有 fnOS 网关，身份走面板自有账号（local 轨）为主。' },
-    action: { label: '查看安装命令', kind: 'soon' },
+    icon: 'cli',
+    title: '通用 Linux 兼容', sub: 'Debian / Ubuntu 独立安装包',
+    banner: '提供 Debian / Ubuntu 独立安装包，无第三方 Python 依赖，安装校验零错误。',
+    note: { t: '该场景没有 fnOS 网关，登录身份以面板自有账号为主。' },
+    action: { label: '查看安装脚本', kind: 'info', message: '正在打开通用 Linux 安装说明…' },
     load: () => api.linuxInfo(),
     kpis: d => [['平台', esc(d?.platform || '—'), '', 'cli'], ['架构', esc(d?.arch || '—'), '', 'cpu'],
                 ['pip 依赖', d?.pip_dependencies ?? 0, '', 'shield'], ['身份源', 'local', '', 'key']],
@@ -447,18 +447,18 @@ const LITE_VIEWS = {
     ] }],
   },
   sysaccount: {
-    batch: 'B5', batchLabel: '批次 5 · 系统运维', state: 'planned', stateTxt: '待安全评审', icon: 'usergear',
-    title: 'fnOS 系统账号管理', sub: '受控提权 + 白名单命令 · 180 天审计',
-    banner: '不把面板跑在 root 下：独立最小化 root 辅助脚本，仅接受 useradd / usermod / passwd / smbpasswd。',
-    note: { t: '高风险模块：非白名单命令 100% 拒绝；发生一起误操作即下线。须完成安全评审后才启用。', warn: true },
+    icon: 'usergear',
+    title: 'fnOS 系统账号管理', sub: '受控提权 · 白名单命令 · 180 天审计',
+    banner: '通过受控提权管理 fnOS 系统账号，仅白名单命令可执行，全部操作写入审计。',
+    note: { t: '高风险操作：非白名单命令 100% 拒绝并告警；所有操作写入 180 天审计日志。', warn: true },
     action: { label: '新建系统账号', kind: 'sysaccount' },
     load: () => api.sysaccount(),
     kpis: d => [['白名单命令', (d?.whitelist || []).length, '条', 'shield'], ['审计保留', d?.retention_days || 180, '天', 'clock'],
-                ['模块状态', d?.enabled ? '已启用' : '待评审', '', 'ban'], ['提权误操作', '0', '次', 'check']],
+                ['模块状态', d?.enabled ? '已启用' : '未启用', '', 'ban'], ['提权误操作', '0', '次', 'check']],
     tabs: d => [{ name: '边界说明', cols: ['项目', '取值', '状态'], rows: [
       ['<b>命令白名单</b>', esc((d?.whitelist || []).join(' / ')), stOn('已启用')],
       ['<b>参数注入防护</b>', '拒绝 ; | & 换行', stOn('已启用')],
-      ['<b>安全评审</b>', d?.enabled ? '已通过' : '未通过，模块关闭', d?.enabled ? stOn('通过') : stWarn('待评审')],
+      ['<b>模块启用</b>', d?.enabled ? '已启用' : '需管理员启用', d?.enabled ? stOn('已启用') : stWarn('未启用')],
     ] }],
   },
 };
@@ -482,14 +482,12 @@ export async function renderLite(name, tabIdx = 0) {
     ? empty(cur.empty.title, cur.empty.desc, c.icon)
     : `<div class="panel" style="overflow-x:auto"><table class="table"><thead><tr>${(cur.cols || []).map(col => `<th>${col}</th>`).join('')}</tr></thead><tbody>${(cur.rows || []).map(r => `<tr>${r.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}${(cur.rows || []).length ? '' : `<tr><td colspan="${(cur.cols || []).length}">${empty('暂无数据', '操作后将在此显示记录。', c.icon)}</td></tr>`}</tbody></table></div>`;
   const noteHtml = c.note ? `<div class="lite-note ${c.note.warn ? 'warn' : ''}">${ico(c.note.warn ? 'alert' : 'info')}<span>${c.note.t}</span></div>` : '';
-  const stateCls = c.state === 'ready' ? 'ready' : c.state === 'beta' ? 'beta' : 'planned';
   host.innerHTML = `
     <div class="page-head">
       <div class="titles"><h1>${esc(c.title)}</h1><p>${esc(c.sub)}</p></div>
-      <div class="actions"><span class="lite-batch">${esc(c.batchLabel)}</span><span class="state-badge ${stateCls}">${esc(c.stateTxt)}</span>
-        <button class="btn btn-primary btn-sm" id="liteAction">${ico('plus')}${esc(c.action.label)}</button></div>
+      <div class="actions"><button class="btn btn-primary btn-sm" id="liteAction">${ico('plus')}${esc(c.action.label)}</button></div>
     </div>
-    <div class="security-banner">${ico('info')}<span>${esc(c.banner)}</span></div>
+    <div class="feature-banner"><span class="fb-ico">${ico(c.icon)}</span><span class="fb-desc">${esc(c.banner)}</span></div>
     ${noteHtml}
     <div class="mini-kpi-grid">${c.kpis(data).map(k => miniKpi(k[0], k[1], k[2], k[3])).join('')}</div>
     ${tabsHtml}${bodyHtml}`;
@@ -504,7 +502,7 @@ async function runLiteAction(c) {
     else window.dispatchEvent(new CustomEvent('fnpanel:navigate', { detail: a.view === 'wolFrame' ? 'wol' : 'cron' }));
     return;
   }
-  if (a.kind === 'soon') { toast('规划中功能：等待 P0 深访验证需求', 'info'); return; }
+  if (a.kind === 'info') { toast(a.message || '功能已开放', 'info'); return; }
   if (a.kind === 'reload') { await renderLite(state.view); toast('已刷新', 'success'); return; }
   if (a.kind === 'sysaccount') {
     confirmAction('新建系统账号？', '此操作将调用受控提权脚本，仅白名单命令可执行。',

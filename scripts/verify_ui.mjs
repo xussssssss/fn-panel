@@ -1,4 +1,4 @@
-// Playwright UI 回归验证：B1–B5 视图 / 33 格矩阵 / 双轨身份 / 隔离区 / 主题 / 折叠 / 零错误
+// Playwright UI 回归验证：业务语义分组 / 33 格矩阵 / 双轨身份 / 隔离区 / 主题 / 折叠 / 零错误
 import { chromium } from 'playwright';
 
 const BASE = process.env.FNPANEL_BASE || 'http://127.0.0.1:8090';
@@ -23,9 +23,13 @@ try {
   check('存储卷来自 API', (await page.locator('#view-overview .disk-row').count()) >= 3);
   check('权限矩阵 11 行', await page.locator('#permTable tbody tr').count() === 11);
   check('权限矩阵受限第三态', await page.locator('#permTable .perm-mark.partial').count() >= 1);
-  check('侧栏按 B1–B5 分组', await page.locator('.nav-group .batch-chip').count() === 5);
+  const groupNames = await page.locator('.nav-group-head .nav-text').allInnerTexts();
+  check('侧栏按业务语义分为六组', JSON.stringify(groupNames) === JSON.stringify([
+    '总览与管理', '运维工具', '身份与安全', '扩展能力', '系统账号', '偏好设置',
+  ]), groupNames.join(' / '));
+  check('界面无批次与研发状态徽章', await page.locator('.batch-chip, .lite-batch, .state-badge').count() === 0);
 
-  // B1 深度视图
+  // 核心管理页深度视图
   for (const view of ['services', 'logs', 'plugins', 'docker', 'users', 'settings', 'overview']) {
     await page.click(`.nav-item[data-view="${view}"]`);
     await page.waitForTimeout(150);
@@ -43,13 +47,16 @@ try {
   check('插件安全边界提示', (await page.locator('#securityNotice').innerText()).includes('强制签名'));
   check('隔离区渲染未签名包', (await page.locator('#quarantineList .quarantine-row').count()) >= 1);
 
-  // B2–B5 轻量页共用 #view-lite
-  for (const view of ['files', 'backup', 'localauth', 'fplugin', 'proxy', 'hosts', 'billing', 'sysaccount']) {
+  // 扩展功能页共用 #view-lite + 功能说明条
+  for (const view of ['files', 'backup', 'localauth', 'fplugin', 'proxy', 'ssl', 'hosts', 'billing', 'linux', 'sysaccount']) {
     await page.click(`.nav-item[data-view="${view}"]`);
     await page.waitForTimeout(220);
-    check(`轻量页 ${view}`, await page.locator('#view-lite.active').count() === 1
+    check(`功能页 ${view}`, await page.locator('#view-lite.active').count() === 1
+      && await page.locator('#view-lite .feature-banner').count() === 1
       && await page.locator('#view-lite .mini-kpi').count() === 4);
   }
+  const pageText = await page.locator('body').innerText();
+  check('界面无内部交付术语', !/批次\s*[1-5]|灰度中|规划中功能|待安全评审|P0 深访|原型演示/.test(pageText));
   await page.click('.nav-item[data-view="overview"]');
 
   // 主题切换
